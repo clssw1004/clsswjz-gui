@@ -62,7 +62,7 @@ class NoteFormProvider extends ChangeNotifier {
   /// 当前分组ID
   String get groupCode => _groupCode ;
 
-  String _scope = 'book';
+  String _scope = 'global';
 
   /// 当前作用域
   String get scope => _scope;
@@ -101,7 +101,7 @@ class NoteFormProvider extends ChangeNotifier {
     } else {
       // 新建模式下设置默认值
       _groupCode = 'none';
-      _scope = 'book';
+      _scope = 'global';
     }
 
     _loading = false;
@@ -120,20 +120,31 @@ class NoteFormProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// 加载分组列表
+  /// 加载分组列表（从所有账本加载，按名称去重）
   Future<void> loadGroups() async {
     final userId = AppConfigManager.instance.userId;
-    final result = await DriverFactory.driver.listSymbolsByBook(
-      userId,
-      _bookMeta.id,
-      symbolType: SymbolType.noteGroup,
-    );
+    final booksResult = await DriverFactory.driver.listBooksByUser(userId);
+    final books = booksResult.data ?? [];
+    final seen = <String>{};
+    final groups = <AccountSymbol>[];
+
+    for (final book in books) {
+      final result = await DriverFactory.driver.listSymbolsByBook(
+        userId,
+        book.id,
+        symbolType: SymbolType.noteGroup,
+      );
+      for (final g in (result.data ?? [])) {
+        if (seen.add(g.name)) groups.add(g);
+      }
+    }
+
     _groups = [
       AccountSymbol(
         id: 'none',
-        name: L10nManager.l10n.noGroup ,
+        name: L10nManager.l10n.noGroup,
         code: 'none',
-        accountBookId: _bookMeta.id,
+        accountBookId: '',
         symbolType: SymbolType.noteGroup.code,
         createdBy: userId,
         createdAt: 0,
@@ -141,14 +152,8 @@ class NoteFormProvider extends ChangeNotifier {
         updatedAt: 0,
         lastAccountItemAt: null,
       ),
-      ...?result.data
+      ...groups,
     ];
-    notifyListeners();
-  }
-
-  /// 更新作用域
-  void updateScope(String scope) {
-    _scope = scope;
     notifyListeners();
   }
 

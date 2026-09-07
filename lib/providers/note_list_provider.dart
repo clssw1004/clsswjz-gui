@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import '../database/database.dart';
 import '../drivers/driver_factory.dart';
 import '../enums/note_type.dart';
 import '../events/event_bus.dart';
@@ -8,7 +7,6 @@ import '../events/special/event_sync.dart';
 import '../events/special/event_book.dart';
 import '../manager/app_config_manager.dart';
 import '../manager/dao_manager.dart';
-import '../models/common.dart';
 import '../models/vo/user_note_vo.dart';
 import '../models/dto/note_filter_dto.dart';
 
@@ -17,7 +15,6 @@ import '../models/dto/note_filter_dto.dart';
 /// 报表列表由独立的 [ReportListProvider]（report_list_provider.dart）承载，
 /// 两者通过 NoteChangedEvent 的 noteType 分流，互不串台。
 class NoteListProvider extends ChangeNotifier {
-  late final StreamSubscription _bookSubscription;
   late final StreamSubscription _syncSubscription;
   late final StreamSubscription _noteChangedSubscription;
 
@@ -42,8 +39,6 @@ class NoteListProvider extends ChangeNotifier {
   /// 每页数量
   static const int _pageSize = 20;
 
-  String? _currentBookId;
-
   /// 搜索关键字
   String? _keyword;
   String? get keyword => _keyword;
@@ -53,12 +48,6 @@ class NoteListProvider extends ChangeNotifier {
   List<String>? get groupCodes => _groupCodes;
 
   NoteListProvider() {
-    _currentBookId = AppConfigManager.instance.defaultBookId;
-    _bookSubscription = EventBus.instance.on<BookChangedEvent>((event) {
-      _currentBookId = event.book.id;
-      loadNotes();
-    });
-
     _syncSubscription = EventBus.instance.on<SyncCompletedEvent>((event) {
       loadNotes();
     });
@@ -72,7 +61,6 @@ class NoteListProvider extends ChangeNotifier {
 
   @override
   void dispose() {
-    _bookSubscription.cancel();
     _syncSubscription.cancel();
     _noteChangedSubscription.cancel();
     super.dispose();
@@ -92,7 +80,7 @@ class NoteListProvider extends ChangeNotifier {
   /// 加载笔记列表
   /// [refresh] 是否刷新列表，如果为 true 则清空现有数据并重置页码
   Future<void> loadNotes([bool refresh = true]) async {
-    if (_loading || _currentBookId == null) return;
+    if (_loading) return;
     if (!refresh && !_hasMore) return;
 
     _loading = true;
@@ -101,51 +89,28 @@ class NoteListProvider extends ChangeNotifier {
       _hasMore = true;
     }
     try {
-      // 普通记事列表仅展示 NOTE 类型，真正排除报表与待办
       final filter = NoteFilterDTO(
         keyword: _keyword,
         groupCodes: _groupCodes,
         noteType: _noteType,
       );
 
-      // 并行查询：账本笔记 + 全局笔记
-      final results = await Future.wait([
-        DriverFactory.driver.listNotesByBook(
-          AppConfigManager.instance.userId,
-          _currentBookId!,
-          offset: (_page - 1) * _pageSize,
-          limit: _pageSize,
-          filter: filter,
-        ),
-        DaoManager.noteDao.listGlobalNotes(
-          limit: _pageSize,
-          filter: NoteFilterDTO(keyword: _keyword, noteType: _noteType),
-        ),
-      ]);
+      final rawNotes = await DaoManager.noteDao.listAll(
+        limit: _pageSize,
+        offset: (_page - 1) * _pageSize,
+        filter: filter,
+      );
 
-      final bookResult = results[0] as OperateResult<List<UserNoteVO>>;
-      final globalNotes = results[1] as List<AccountNote>;
+      if (refresh) _notes.clear();
 
-      if (refresh) {
-        _notes.clear();
-      }
-
-      if (bookResult.ok) {
-        _notes.addAll(bookResult.data ?? []);
-        _hasMore = (bookResult.data?.length ?? 0) >= _pageSize;
-      }
-
-      // 合并全局笔记，按更新时间排序
-      for (final gn in globalNotes) {
-        final vo = UserNoteVO.fromAccountNote(gn, null);
-        // 去重：全局笔记在 listNotesByBook 中可能已存在（根据 noteType 区分）
-        if (!_notes.any((n) => n.id == vo.id)) {
+      for (final n in rawNotes) {
+        final vo = UserNoteVO.fromAccountNote(n, null);
+        if (!_notes.any((existing) => existing.id == vo.id)) {
           _notes.add(vo);
         }
       }
-      _notes.sort((a, b) =>
-          (b.updatedAt ?? b.createdAt ?? 0)
-              .compareTo((a.updatedAt ?? a.createdAt ?? 0)));
+      _hasMore = rawNotes.length >= _pageSize;
+      _page++;
     } finally {
       _loading = false;
       notifyListeners();
@@ -161,7 +126,7 @@ class NoteListProvider extends ChangeNotifier {
   /// 删除笔记
   Future<bool> deleteNote(UserNoteVO note) async {
     final result = await DriverFactory.driver
-        .deleteNote(AppConfigManager.instance.userId, _currentBookId!, note.id);
+        .deleteNote(AppConfigManager.instance.userId, note.accountBookId, note.id);
     if (result.ok) {
       _notes.remove(note);
       notifyListeners();

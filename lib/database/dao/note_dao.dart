@@ -99,4 +99,44 @@ class NoteDao extends BaseBookDao<AccountNoteTable, AccountNote> {
     }
     return query.get();
   }
+
+  /// 全局查询记事（不按 accountBookId 过滤），支持分页
+  Future<List<AccountNote>> listAll({
+    int limit = 50,
+    int offset = 0,
+    NoteFilterDTO? filter,
+  }) {
+    final query = (db.select(table)
+      ..where((t) {
+        Expression<bool> predicate = const Constant(true);
+        if (filter != null) {
+          final keyword = filter.keyword;
+          if (keyword != null && keyword.isNotEmpty) {
+            predicate = predicate &
+                (t.title.like('%$keyword%') |
+                    t.plainContent.like('%$keyword%'));
+          }
+          final groupCodes = filter.groupCodes;
+          if (groupCodes != null && groupCodes.isNotEmpty) {
+            if (groupCodes.contains('none')) {
+              predicate = predicate &
+                  (t.groupCode.isNull() | t.groupCode.isIn(groupCodes));
+            } else {
+              predicate = predicate & t.groupCode.isIn(groupCodes);
+            }
+          }
+          final noteType = filter.noteType;
+          if (noteType != null && noteType.isNotEmpty) {
+            predicate = predicate & t.noteType.equals(noteType);
+          }
+        }
+        return predicate;
+      })
+      ..orderBy([
+        (t) => OrderingTerm.desc(t.updatedAt),
+        (t) => OrderingTerm.desc(t.createdAt),
+      ]));
+    query.limit(limit, offset: offset);
+    return query.get();
+  }
 }

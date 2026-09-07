@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import '../../database/database.dart';
 import '../../enums/symbol_type.dart';
 import '../../manager/app_config_manager.dart';
 import '../../manager/l10n_manager.dart';
@@ -17,14 +16,14 @@ class NoteGroupFilter extends StatefulWidget {
   /// 分组选择变化回调
   final void Function(List<String>? groupCodes)? onGroupCodesChanged;
 
-  /// 账本ID
-  final String bookId;
+  /// 账本ID（可选，传入时仅加载指定账本的分组，不传则加载所有账本的分组）
+  final String? bookId;
 
   const NoteGroupFilter({
     super.key,
     this.selectedGroupCodes,
     this.onGroupCodesChanged,
-    required this.bookId,
+    this.bookId,
   });
 
   @override
@@ -32,8 +31,8 @@ class NoteGroupFilter extends StatefulWidget {
 }
 
 class _NoteGroupFilterState extends State<NoteGroupFilter> {
-  /// 分组列表
-  List<AccountSymbol> _groups = [];
+  /// 按显示名称合并的分组：name → 所有同名 code 列表
+  Map<String, List<String>> _groupByName = {};
 
   /// 是否正在加载
   bool _loading = false;
@@ -68,63 +67,75 @@ class _NoteGroupFilterState extends State<NoteGroupFilter> {
     super.dispose();
   }
 
-  /// 加载分组列表
+  /// 加载分组列表（从所有账本加载，按显示名称合并）
   Future<void> _loadGroups() async {
-    if (mounted) {
-      setState(() => _loading = true);
-    }
-
+    if (mounted) setState(() => _loading = true);
     try {
       final userId = AppConfigManager.instance.userId;
-      final result = await DriverFactory.driver.listSymbolsByBook(
-        userId,
-        widget.bookId,
-        symbolType: SymbolType.noteGroup,
-      );
+      final booksResult = await DriverFactory.driver.listBooksByUser(userId);
+      final books = booksResult.data ?? [];
+      final nameToCodes = <String, List<String>>{};
 
-      if (mounted) {
-        setState(() {
-          _groups = result.data ?? [];
-        });
+      for (final book in books) {
+        final result = await DriverFactory.driver.listSymbolsByBook(
+          userId,
+          book.id,
+          symbolType: SymbolType.noteGroup,
+        );
+        for (final g in (result.data ?? [])) {
+          nameToCodes.putIfAbsent(g.name, () => []).add(g.code);
+        }
       }
+
+      if (mounted) setState(() => _groupByName = nameToCodes);
     } catch (e) {
       debugPrint('加载分组失败: $e');
     } finally {
-      if (mounted) {
-        setState(() => _loading = false);
-      }
+      if (mounted) setState(() => _loading = false);
     }
   }
 
-  /// 处理分组选择（多选）
-  void _handleGroupSelection(List<String> selectedCodes) {
-    if (selectedCodes.isEmpty || selectedCodes.contains('all')) {
+  /// 将选中的分组名称展开为所有对应的 code 列表，传给回调
+  void _handleGroupSelection(Set<String> selectedNames) {
+    if (selectedNames.isEmpty || selectedNames.contains('all')) {
       widget.onGroupCodesChanged?.call(null);
-    } else {
-      widget.onGroupCodesChanged?.call(selectedCodes);
+      return;
     }
+    final codes = <String>[];
+    for (final name in selectedNames) {
+      if (name == 'none') {
+        codes.add('none');
+      } else {
+        codes.addAll(_groupByName[name] ?? []);
+      }
+    }
+    widget.onGroupCodesChanged?.call(codes.isEmpty ? null : codes);
   }
 
   /// 检查是否选中全部
   bool get _isAllSelected =>
       widget.selectedGroupCodes == null || widget.selectedGroupCodes!.isEmpty;
 
-  /// 检查指定分组是否选中
-  bool _isGroupSelected(String groupCode) {
+  /// 检查指定分组名称是否选中（其任一 code 在已选列表中即视为选中）
+  bool _isGroupNameSelected(String name) {
     if (_isAllSelected) return false;
-    return widget.selectedGroupCodes!.contains(groupCode);
+    if (name == 'none') return widget.selectedGroupCodes!.contains('none');
+    final codes = _groupByName[name];
+    if (codes == null) return false;
+    return codes.any((c) => widget.selectedGroupCodes!.contains(c));
   }
 
   /// 获取当前选中分组的名称
   String _getSelectedLabel() {
     final l10n = L10nManager.l10n;
     if (_isAllSelected) return l10n.all;
-    if (_isGroupSelected('none')) return l10n.noGroup;
-    final selected = _groups.where(
-      (g) => _isGroupSelected(g.code),
-    );
-    if (selected.length == 1) return selected.first.name;
-    return l10n.groupFilterMultiple(selected.first.name, selected.length);
+    if (widget.selectedGroupCodes!.contains('none')) return l10n.noGroup;
+    final selectedNames = _groupByName.keys
+        .where((name) => _isGroupNameSelected(name))
+        .toList();
+    if (selectedNames.isEmpty) return l10n.all;
+    if (selectedNames.length == 1) return selectedNames.first;
+    return l10n.groupFilterMultiple(selectedNames.first, selectedNames.length);
   }
 
   /// 打开分组选择抽屉（多选列表）
@@ -132,10 +143,12 @@ class _NoteGroupFilterState extends State<NoteGroupFilter> {
     final colorScheme = theme.colorScheme;
     final l10n = L10nManager.l10n;
 
-    // 本地选中副本
+    // 本地选中副本（按名称）
     final selected = <String>{};
     if (!_isAllSelected) {
-      selected.addAll(widget.selectedGroupCodes!);
+      for (final name in _groupByName.keys) {
+        if (_isGroupNameSelected(name)) selected.add(name);
+      }
     }
 
     showModalBottomSheet(
@@ -233,21 +246,21 @@ class _NoteGroupFilterState extends State<NoteGroupFilter> {
                             });
                           },
                         ),
-                        ..._groups.map((group) {
+                        ..._groupByName.keys.map((name) {
                           final isGroupSelected =
-                              !isAll && selected.contains(group.code);
+                              !isAll && selected.contains(name);
                           return _buildSheetItem(
                             theme: theme,
-                            label: group.name,
-                            groupCode: group.code,
+                            label: name,
+                            groupCode: name,
                             isSelected: isGroupSelected,
                             onTap: () {
                               setSheetState(() {
                                 selected.remove('all');
-                                if (selected.contains(group.code)) {
-                                  selected.remove(group.code);
+                                if (selected.contains(name)) {
+                                  selected.remove(name);
                                 } else {
-                                  selected.add(group.code);
+                                  selected.add(name);
                                 }
                               });
                             },
@@ -285,7 +298,7 @@ class _NoteGroupFilterState extends State<NoteGroupFilter> {
                           child: FilledButton(
                             onPressed: () {
                               Navigator.of(context).pop();
-                              _handleGroupSelection(selected.toList());
+                              _handleGroupSelection(selected);
                             },
                             style: FilledButton.styleFrom(
                               padding: const EdgeInsets.symmetric(vertical: 14),

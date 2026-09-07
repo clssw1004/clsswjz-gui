@@ -96,19 +96,17 @@ class _NoteListPageState extends State<NoteListPage> {
                 ),
               ),
               // 分组筛选
-              if (booksProvider.selectedBook != null)
-                Padding(
-                  padding: EdgeInsets.only(
-                    left: spacing.contentPadding.left,
-                    right: spacing.contentPadding.right,
-                    bottom: spacing.formItemSpacing,
-                  ),
-                  child: NoteGroupFilter(
-                    bookId: booksProvider.selectedBook!.id,
-                    selectedGroupCodes: noteListProvider.groupCodes,
-                    onGroupCodesChanged: noteListProvider.setGroupCodes,
-                  ),
+              Padding(
+                padding: EdgeInsets.only(
+                  left: spacing.contentPadding.left,
+                  right: spacing.contentPadding.right,
+                  bottom: spacing.formItemSpacing,
                 ),
+                child: NoteGroupFilter(
+                  selectedGroupCodes: noteListProvider.groupCodes,
+                  onGroupCodesChanged: noteListProvider.setGroupCodes,
+                ),
+              ),
               // 笔记列表
               Expanded(
                 child: Stack(
