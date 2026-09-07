@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.5.3] - 2026-09-07
+
+### Features
+
+- Notes are now global data, no longer tied to account books; queries no longer filter by book
+- Note groups are globalized: loaded from all books, groups with the same display name are merged transparently
+- Support manual debt clearing
+
+### Bug Fixes
+
+- Fix account list filter conditions not taking effect after deletion (only clearing worked)
+- Fix missing add entry in note list page
+
 ## [1.5.1] - 2026-08-26
 
 ### Features
