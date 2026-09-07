@@ -17,14 +17,14 @@ class NoteGroupFilter extends StatefulWidget {
   /// 分组选择变化回调
   final void Function(List<String>? groupCodes)? onGroupCodesChanged;
 
-  /// 账本ID
-  final String bookId;
+  /// 账本ID（可选，传入时仅加载指定账本的分组，不传则加载所有账本的分组）
+  final String? bookId;
 
   const NoteGroupFilter({
     super.key,
     this.selectedGroupCodes,
     this.onGroupCodesChanged,
-    required this.bookId,
+    this.bookId,
   });
 
   @override
@@ -68,31 +68,31 @@ class _NoteGroupFilterState extends State<NoteGroupFilter> {
     super.dispose();
   }
 
-  /// 加载分组列表
+  /// 加载分组列表（从所有账本加载，按 code 去重）
   Future<void> _loadGroups() async {
-    if (mounted) {
-      setState(() => _loading = true);
-    }
-
+    if (mounted) setState(() => _loading = true);
     try {
       final userId = AppConfigManager.instance.userId;
-      final result = await DriverFactory.driver.listSymbolsByBook(
-        userId,
-        widget.bookId,
-        symbolType: SymbolType.noteGroup,
-      );
+      final booksResult = await DriverFactory.driver.listBooksByUser(userId);
+      final books = booksResult.data ?? [];
+      final allGroups = <String, AccountSymbol>{};
 
-      if (mounted) {
-        setState(() {
-          _groups = result.data ?? [];
-        });
+      for (final book in books) {
+        final result = await DriverFactory.driver.listSymbolsByBook(
+          userId,
+          book.id,
+          symbolType: SymbolType.noteGroup,
+        );
+        for (final g in (result.data ?? [])) {
+          allGroups.putIfAbsent(g.code, () => g);
+        }
       }
+
+      if (mounted) setState(() => _groups = allGroups.values.toList());
     } catch (e) {
       debugPrint('加载分组失败: $e');
     } finally {
-      if (mounted) {
-        setState(() => _loading = false);
-      }
+      if (mounted) setState(() => _loading = false);
     }
   }
 

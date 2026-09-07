@@ -62,7 +62,7 @@ class NoteFormProvider extends ChangeNotifier {
   /// 当前分组ID
   String get groupCode => _groupCode ;
 
-  String _scope = 'book';
+  String _scope = 'global';
 
   /// 当前作用域
   String get scope => _scope;
@@ -101,7 +101,7 @@ class NoteFormProvider extends ChangeNotifier {
     } else {
       // 新建模式下设置默认值
       _groupCode = 'none';
-      _scope = 'book';
+      _scope = 'global';
     }
 
     _loading = false;
@@ -143,12 +143,6 @@ class NoteFormProvider extends ChangeNotifier {
       ),
       ...?result.data
     ];
-    notifyListeners();
-  }
-
-  /// 更新作用域
-  void updateScope(String scope) {
-    _scope = scope;
     notifyListeners();
   }
 

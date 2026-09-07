@@ -250,11 +250,6 @@ class _NoteTileState extends State<NoteTile> {
                                   ),
                                   if (widget.note.groupName?.isNotEmpty == true)
                                     _buildGroupChip(widget.note.groupName!, accentColor, theme),
-                                  if (widget.note.scope == 'global')
-                                    Padding(
-                                      padding: const EdgeInsets.only(left: 4),
-                                      child: _buildScopeBadge(theme, colorScheme),
-                                    ),
                                 ],
                               ),
                             ),
@@ -266,11 +261,6 @@ class _NoteTileState extends State<NoteTile> {
                               child: Row(
                                 children: [
                                   _buildGroupChip(widget.note.groupName!, accentColor, theme),
-                                  if (widget.note.scope == 'global')
-                                    Padding(
-                                      padding: const EdgeInsets.only(left: 4),
-                                      child: _buildScopeBadge(theme, colorScheme),
-                                    ),
                                 ],
                               ),
                             ),
@@ -364,21 +354,4 @@ class _NoteTileState extends State<NoteTile> {
     );
   }
 
-  Widget _buildScopeBadge(ThemeData theme, ColorScheme colorScheme) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(
-        color: colorScheme.tertiary.withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(4),
-      ),
-      child: Text(
-        '全局',
-        style: theme.textTheme.labelSmall?.copyWith(
-          color: colorScheme.tertiary,
-          fontSize: 10,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    );
-  }
 }
