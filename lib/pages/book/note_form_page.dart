@@ -258,7 +258,16 @@ class _NoteFormContentState extends State<_NoteFormContent> {
                     ),
                     child: TextField(
                       controller: _titleController,
-                      decoration: null,
+                      decoration: InputDecoration(
+                        hintText: L10nManager.l10n.title,
+                        hintStyle: theme.textTheme.titleLarge?.copyWith(
+                          color: colorScheme.outline,
+                          fontWeight: FontWeight.w600,
+                          height: 1.4,
+                        ),
+                        border: InputBorder.none,
+                        contentPadding: EdgeInsets.zero,
+                      ),
                       style: theme.textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.w600,
                         height: 1.4,
