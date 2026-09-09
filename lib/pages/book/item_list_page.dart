@@ -14,6 +14,7 @@ import '../../widgets/book/item_list_advance.dart';
 import '../../widgets/book/item_list_timeline.dart';
 import '../../widgets/book/item_list_calendar.dart';
 import '../../widgets/common/common_app_bar.dart';
+import '../../widgets/common/common_add_button.dart';
 import '../../widgets/common/progress_indicator_bar.dart';
 import '../../widgets/book/item_filter_sheet.dart';
 import '../../models/vo/book_meta.dart';
@@ -289,20 +290,18 @@ class _ItemListPageState extends State<ItemListPage> {
           );
         },
       ),
-      floatingActionButton: FloatingActionButton(
+      floatingActionButton: CommonAddButton(
+        tooltip: L10nManager.l10n.addNew(L10nManager.l10n.tabAccountItems),
         onPressed: () {
+          final provider = context.read<ItemListProvider>();
           Navigator.pushNamed(
             context,
             AppRoutes.itemAdd,
             arguments: [widget.accountBook],
           ).then((added) {
-            if (!context.mounted) return;
-            if (added == true) {
-              context.read<ItemListProvider>().loadItems();
-            }
+            if (mounted && added == true) provider.loadItems();
           });
         },
-        child: const Icon(Icons.add),
       ),
     );
   }
