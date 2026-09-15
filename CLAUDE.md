@@ -47,7 +47,7 @@ lib/
 
 ## 关键约定
 
-1. **UI规范**：遵循 Material Design 3，从主题获取颜色/间距
+1. **UI规范**：遵循 Material Design 3，从主题获取颜色/间距。**新增/修改页面必须先查 `lib/widgets/common/` 是否已有可复用组件**，并对照 `docs/design/ui_design.md` 逐条确认（字体排版、图标、动效、触摸目标、状态、可访问性、反模式清单）
 2. **国际化**：使用 `L10nManager.l10n` 获取国际化文本
 3. **数据库**：使用 Drift，模型在 `lib/models/`，数据库定义在 `lib/database/`
 4. **状态管理**：Provider，Provider定义在 `lib/providers/`
