@@ -1457,6 +1457,32 @@
     "@thisMonth": {
         "description": "本月统计标签"
     },
+    "cumulative": "累计",
+    "@cumulative": {
+        "description": "累计统计标签"
+    },
+    "activityCumulativeCheckIn": "累计打卡 {count} 次",
+    "@activityCumulativeCheckIn": {
+        "description": "活动页底部累计打卡汇总",
+        "placeholders": {
+            "count": {
+                "type": "int"
+            }
+        }
+    },
+    "activityCumulative": "累计 {count} 次",
+    "@activityCumulative": {
+        "description": "活动累计打卡次数",
+        "placeholders": {
+            "count": {
+                "type": "int"
+            }
+        }
+    },
+    "activityLimitBadge": "已满",
+    "@activityLimitBadge": {
+        "description": "打卡弹窗已达上限徽章"
+    },
     "activityStatsCardTitle": "活动打卡",
     "@activityStatsCardTitle": {
         "description": "首页活动打卡组件标题"

@@ -1454,6 +1454,32 @@
     "@thisMonth": {
         "description": "This month stat label"
     },
+    "cumulative": "Total",
+    "@cumulative": {
+        "description": "Cumulative stat label"
+    },
+    "activityCumulativeCheckIn": "Total {count} check-ins",
+    "@activityCumulativeCheckIn": {
+        "description": "Activity page footer cumulative count",
+        "placeholders": {
+            "count": {
+                "type": "int"
+            }
+        }
+    },
+    "activityCumulative": "Total {count}",
+    "@activityCumulative": {
+        "description": "Activity cumulative check-in count",
+        "placeholders": {
+            "count": {
+                "type": "int"
+            }
+        }
+    },
+    "activityLimitBadge": "Full",
+    "@activityLimitBadge": {
+        "description": "Check-in sheet daily limit badge"
+    },
     "activityStatsCardTitle": "Activity Check-in",
     "@activityStatsCardTitle": {
         "description": "Home activity check-in card title"
