@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.5.4] - 2026-09-15
+
+### Features
+
+- New "Activity Check-in" component on the records page: shows this month's check-in count for up to 3 activities, tap to check in
+- Choose which activities the component displays in UI settings, and reorder or toggle it like other components
+- Improved check-in interaction: tap the card to open the check-in sheet (was long-press); a detail entry is now shown in the card's top-right corner
+- New shared add-button component; the add entries in the note list and record list are now visually consistent
+- Hint text added to the note title input
+
+### Bug Fixes
+
+- Fix no feedback when an activity reached its daily limit; check-in success and limit-reached are now both announced
+- Fix newly added display components not being back-filled into existing users' UI settings
+
 ## [1.5.3] - 2026-09-07
 
 ### Features
