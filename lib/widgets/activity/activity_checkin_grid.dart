@@ -185,8 +185,8 @@ class ActivityCheckinGrid extends StatelessWidget {
                   child: Padding(
                     padding: const EdgeInsets.only(top: 8, right: 8),
                     child: Icon(
-                      Icons.chevron_right_rounded,
-                      size: 20,
+                      Icons.info_outline_rounded,
+                      size: 19,
                       color: bgColor.withAlpha(180),
                     ),
                   ),

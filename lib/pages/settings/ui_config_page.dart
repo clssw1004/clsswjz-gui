@@ -26,6 +26,7 @@ class _UiConfigPageState extends State<UiConfigPage> {
   late bool _showDailyStats;
   late bool _showDailyCalendar;
   late bool _showPeriodStatus;
+  late bool _showActivityStats;
   late bool _showUserMonthly;
   late bool _showProjectMonthly;
   late bool _showStatisticsBookStatistic;
@@ -52,6 +53,8 @@ class _UiConfigPageState extends State<UiConfigPage> {
         AppConfigManager.instance.uiConfig.itemTabShowDailyCalendar;
     _showPeriodStatus =
         AppConfigManager.instance.uiConfig.itemTabShowPeriodStatus;
+    _showActivityStats =
+        AppConfigManager.instance.uiConfig.itemTabShowActivityStats;
     _showUserMonthly =
         AppConfigManager.instance.uiConfig.itemTabShowUserMonthly;
     _showProjectMonthly =
@@ -716,6 +719,7 @@ class _UiConfigPageState extends State<UiConfigPage> {
       itemTabShowDailyBar: _showDailyStats,
       itemTabShowDailyCalendar: _showDailyCalendar,
       itemTabShowPeriodStatus: _showPeriodStatus,
+      itemTabShowActivityStats: _showActivityStats,
       itemTabShowUserMonthly: _showUserMonthly,
       itemTabShowProjectMonthly: _showProjectMonthly,
       statisticsShowBookStatistic: _showStatisticsBookStatistic,
@@ -848,6 +852,13 @@ class _UiConfigPageState extends State<UiConfigPage> {
         toggleValue = _showPeriodStatus;
         onChanged = (v) {
           setState(() => _showPeriodStatus = v);
+          _updateUiConfig();
+        };
+        break;
+      case 'activity_stats':
+        toggleValue = _showActivityStats;
+        onChanged = (v) {
+          setState(() => _showActivityStats = v);
           _updateUiConfig();
         };
         break;

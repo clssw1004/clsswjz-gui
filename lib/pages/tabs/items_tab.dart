@@ -228,20 +228,22 @@ class _ItemsTabState extends State<ItemsTab>
           );
           break;
         case 'activity_stats':
-          widgets.add(
-            Consumer<ActivityCheckinProvider>(
-              builder: (context, provider, _) {
-                return Padding(
-                  padding: EdgeInsets.only(bottom: spacing.formItemSpacing),
-                  child: ActivityStatsCard(
-                    provider: provider,
-                    onViewAll: () => Navigator.pushNamed(
-                        context, AppRoutes.activityCheckin),
-                  ),
-                );
-              },
-            ),
-          );
+          if (AppConfigManager.instance.uiConfig.itemTabShowActivityStats) {
+            widgets.add(
+              Consumer<ActivityCheckinProvider>(
+                builder: (context, provider, _) {
+                  return Padding(
+                    padding: EdgeInsets.only(bottom: spacing.formItemSpacing),
+                    child: ActivityStatsCard(
+                      provider: provider,
+                      onViewAll: () => Navigator.pushNamed(
+                          context, AppRoutes.activityCheckin),
+                    ),
+                  );
+                },
+              ),
+            );
+          }
           break;
         case 'debt':
           if (AppConfigManager.instance.uiConfig.itemTabShowDebt) {

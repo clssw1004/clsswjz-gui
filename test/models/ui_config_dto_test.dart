@@ -54,6 +54,36 @@ void main() {
     });
   });
 
+  group('UiConfigDTO.itemTabShowActivityStats', () {
+    test('默认为开启', () {
+      expect(
+        UiConfigDTO.fromJsonString('{}').itemTabShowActivityStats,
+        isTrue,
+      );
+    });
+
+    test('JSON 往返保持关闭状态', () {
+      final config = UiConfigDTO.fromJsonString(
+        '{"itemTabShowActivityStats": false}',
+      );
+      expect(config.itemTabShowActivityStats, isFalse);
+
+      final roundTripped =
+          UiConfigDTO.fromJsonString(UiConfigDTO.toJsonString(config));
+      expect(roundTripped.itemTabShowActivityStats, isFalse);
+    });
+
+    test('copyWith 可单独切换且不影响其他字段', () {
+      final config = UiConfigDTO.fromJsonString('{}');
+      final updated = config.copyWith(itemTabShowActivityStats: false);
+
+      expect(updated.itemTabShowActivityStats, isFalse);
+      expect(updated.itemTabShowPeriodStatus, config.itemTabShowPeriodStatus);
+      expect(updated.itemTabComponentOrder, config.itemTabComponentOrder);
+      expect(updated.activityStatsDefIds, config.activityStatsDefIds);
+    });
+  });
+
   group('UiConfigDTO.activityStatsDefIds', () {
     test('默认空列表', () {
       expect(UiConfigDTO.fromJsonString('{}').activityStatsDefIds, isEmpty);
