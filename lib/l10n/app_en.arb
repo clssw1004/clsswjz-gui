@@ -1480,6 +1480,10 @@
     "@activityLimitBadge": {
         "description": "Check-in sheet daily limit badge"
     },
+    "selectActivity": "Select Activity",
+    "@selectActivity": {
+        "description": "Pick an activity to check in"
+    },
     "activityStatsCardTitle": "Activity Check-in",
     "@activityStatsCardTitle": {
         "description": "Home activity check-in card title"
@@ -1491,6 +1495,10 @@
     "checkInSuccess": "Checked in",
     "@checkInSuccess": {
         "description": "Check-in success message"
+    },
+    "activityStatsDefaultHint": "Shows the top 3 most checked-in activities this month by default",
+    "@activityStatsDefaultHint": {
+        "description": "Hint when no activities are configured"
     },
     "selectActivitiesToShow": "Select activities to display",
     "@selectActivitiesToShow": {

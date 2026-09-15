@@ -1483,6 +1483,10 @@
     "@activityLimitBadge": {
         "description": "打卡弹窗已达上限徽章"
     },
+    "selectActivity": "选择活动",
+    "@selectActivity": {
+        "description": "选择要打卡的活动"
+    },
     "activityStatsCardTitle": "活动打卡",
     "@activityStatsCardTitle": {
         "description": "首页活动打卡组件标题"
@@ -1494,6 +1498,10 @@
     "checkInSuccess": "打卡成功",
     "@checkInSuccess": {
         "description": "打卡成功提示"
+    },
+    "activityStatsDefaultHint": "默认展示本月打卡最多的 3 个活动",
+    "@activityStatsDefaultHint": {
+        "description": "未配置展示活动时的说明"
     },
     "selectActivitiesToShow": "选择展示的活动",
     "@selectActivitiesToShow": {
