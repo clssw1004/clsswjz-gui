@@ -32,6 +32,10 @@ class ActivityCheckinProvider extends ChangeNotifier {
   Map<String, int> _totalCounts = {};
   Map<String, int> get totalCounts => _totalCounts;
 
+  /// 本月打卡次数 (defId → count, 包含共享)
+  Map<String, int> _monthCounts = {};
+  Map<String, int> get monthCounts => _monthCounts;
+
   /// 累计打卡总次数
   int get totalAll => _totalCounts.values.fold(0, (sum, v) => sum + v);
 
@@ -77,6 +81,7 @@ class ActivityCheckinProvider extends ChangeNotifier {
       loadDefinitions(),
       loadTodayCounts(),
       loadWeekCounts(),
+      loadMonthCounts(),
       loadRecentRecords(),
       loadTotalCounts(),
     ]);
@@ -132,6 +137,30 @@ class ActivityCheckinProvider extends ChangeNotifier {
     );
     if (result.ok) {
       _weekTotal = result.data?.length ?? 0;
+      notifyListeners();
+    }
+  }
+
+  /// 加载本月打卡计数（按活动定义聚合，包含共享记录）
+  Future<void> loadMonthCounts() async {
+    final now = DateTime.now();
+    final firstDay = DateTime(now.year, now.month, 1);
+    // DateTime(y, m + 1, 0) 得到当月最后一天
+    final lastDay = DateTime(now.year, now.month + 1, 0);
+    final result = await DriverFactory.driver.listActivityRecords(
+      AppConfigManager.instance.userId,
+      startDate: DateUtil.formatDate(firstDay),
+      endDate: DateUtil.formatDate(lastDay),
+    );
+    if (result.ok) {
+      final counts = <String, int>{};
+      for (final record in result.data ?? []) {
+        final defId = record.activityDefId;
+        if (defId != null) {
+          counts[defId] = (counts[defId] ?? 0) + 1;
+        }
+      }
+      _monthCounts = counts;
       notifyListeners();
     }
   }
@@ -219,6 +248,7 @@ class ActivityCheckinProvider extends ChangeNotifier {
       _todayCounts[defId] = (_todayCounts[defId] ?? 0) + 1;
       _myTodayCounts[defId] = (_myTodayCounts[defId] ?? 0) + 1;
       _totalCounts[defId] = (_totalCounts[defId] ?? 0) + 1;
+      _monthCounts[defId] = (_monthCounts[defId] ?? 0) + 1;
       notifyListeners();
       final now = DateTime.now().millisecondsSinceEpoch;
       EventBus.instance.emit(ActivityChangedEvent(
@@ -309,6 +339,13 @@ class ActivityCheckinProvider extends ChangeNotifier {
         // 更新累计计数
         final tc = _totalCounts[defId] ?? 0;
         if (tc > 0) _totalCounts[defId] = tc - 1;
+        // 更新本月计数（仅当被删记录属于当月才递减）
+        final now = DateTime.now();
+        final monthPrefix = '${now.year}-${now.month.toString().padLeft(2, '0')}';
+        if (deleted.recordDate.startsWith(monthPrefix)) {
+          final mc = _monthCounts[defId] ?? 0;
+          if (mc > 0) _monthCounts[defId] = mc - 1;
+        }
       }
       notifyListeners();
       if (deleted != null) {
@@ -412,4 +449,7 @@ class ActivityCheckinProvider extends ChangeNotifier {
 
   /// 获取指定定义累计打卡次数
   int totalCountOf(String defId) => _totalCounts[defId] ?? 0;
+
+  /// 获取指定定义本月打卡次数
+  int monthCountOf(String defId) => _monthCounts[defId] ?? 0;
 }
