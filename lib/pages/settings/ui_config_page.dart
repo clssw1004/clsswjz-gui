@@ -1,12 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:clsswjz_gui/database/database.dart';
 import 'package:clsswjz_gui/drivers/driver_factory.dart';
 import 'package:clsswjz_gui/enums/symbol_type.dart';
 import 'package:clsswjz_gui/manager/app_config_manager.dart';
 import 'package:clsswjz_gui/manager/l10n_manager.dart';
+import 'package:clsswjz_gui/providers/activity_checkin_provider.dart';
 import 'package:clsswjz_gui/theme/theme_spacing.dart';
+import 'package:clsswjz_gui/widgets/activity/activity_stats_card.dart';
 import 'package:clsswjz_gui/widgets/common/common_app_bar.dart';
 import 'package:clsswjz_gui/widgets/common/common_card_container.dart';
+import 'package:clsswjz_gui/widgets/common/multi_select_dialog.dart';
+import 'package:clsswjz_gui/widgets/common/multi_select_sheet.dart';
 
 /// UI布局配置页面
 class UiConfigPage extends StatefulWidget {
@@ -21,6 +26,7 @@ class _UiConfigPageState extends State<UiConfigPage> {
   late bool _showDailyStats;
   late bool _showDailyCalendar;
   late bool _showPeriodStatus;
+  late bool _showActivityStats;
   late bool _showUserMonthly;
   late bool _showProjectMonthly;
   late bool _showStatisticsBookStatistic;
@@ -35,6 +41,9 @@ class _UiConfigPageState extends State<UiConfigPage> {
   List<AccountSymbol> _availableProjects = [];
   bool _loadingProjects = true;
 
+  /// 记账页「打卡活动」组件展示的活动定义 ID（最多 3 个）
+  late List<String> _activityStatsDefIds;
+
   @override
   void initState() {
     super.initState();
@@ -44,6 +53,8 @@ class _UiConfigPageState extends State<UiConfigPage> {
         AppConfigManager.instance.uiConfig.itemTabShowDailyCalendar;
     _showPeriodStatus =
         AppConfigManager.instance.uiConfig.itemTabShowPeriodStatus;
+    _showActivityStats =
+        AppConfigManager.instance.uiConfig.itemTabShowActivityStats;
     _showUserMonthly =
         AppConfigManager.instance.uiConfig.itemTabShowUserMonthly;
     _showProjectMonthly =
@@ -62,6 +73,8 @@ class _UiConfigPageState extends State<UiConfigPage> {
         AppConfigManager.instance.uiConfig.statisticsSelectedRange;
     _itemTabOrder =
         List.from(AppConfigManager.instance.uiConfig.itemTabComponentOrder);
+    _activityStatsDefIds =
+        List.from(AppConfigManager.instance.uiConfig.activityStatsDefIds);
     _selectedProjects =
         List.from(AppConfigManager.instance.uiConfig.statisticsSelectedProjects);
     final customStart =
@@ -190,6 +203,50 @@ class _UiConfigPageState extends State<UiConfigPage> {
                     },
                   ),
 
+                  const SizedBox(height: 16),
+                  // 打卡活动组件展示配置
+                  Consumer<ActivityCheckinProvider>(
+                    builder: (context, activityProvider, _) => InkWell(
+                      onTap: _pickActivityStatsDefs,
+                      borderRadius: BorderRadius.circular(8),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                            vertical: 8, horizontal: 4),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    L10nManager.l10n.selectActivitiesToShow,
+                                    style:
+                                        theme.textTheme.titleSmall?.copyWith(
+                                      color: colorScheme.onSurface,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    _activityStatsSummary(activityProvider),
+                                    style:
+                                        theme.textTheme.bodySmall?.copyWith(
+                                      color: colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              size: 20,
+                              color: colorScheme.onSurfaceVariant,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
                   const SizedBox(height: 16),
                   const SizedBox(height: 16),
                   // 按项目当月统计展示开关
@@ -662,6 +719,7 @@ class _UiConfigPageState extends State<UiConfigPage> {
       itemTabShowDailyBar: _showDailyStats,
       itemTabShowDailyCalendar: _showDailyCalendar,
       itemTabShowPeriodStatus: _showPeriodStatus,
+      itemTabShowActivityStats: _showActivityStats,
       itemTabShowUserMonthly: _showUserMonthly,
       itemTabShowProjectMonthly: _showProjectMonthly,
       statisticsShowBookStatistic: _showStatisticsBookStatistic,
@@ -674,6 +732,7 @@ class _UiConfigPageState extends State<UiConfigPage> {
           _customRange?.start.millisecondsSinceEpoch,
       statisticsCustomRangeEnd: _customRange?.end.millisecondsSinceEpoch,
       statisticsSelectedProjects: _selectedProjects,
+      activityStatsDefIds: _activityStatsDefIds,
       itemTabComponentOrder: _itemTabOrder,
     );
     await AppConfigManager.instance.setUiConfig(newConfig);
@@ -718,6 +777,51 @@ class _UiConfigPageState extends State<UiConfigPage> {
     _updateUiConfig();
   }
 
+  /// 已选展示活动的摘要文案
+  String _activityStatsSummary(ActivityCheckinProvider provider) {
+    if (_activityStatsDefIds.isEmpty) {
+      return L10nManager.l10n.activityStatsDefaultHint;
+    }
+    final byId = {for (final d in provider.definitions) d.id: d};
+    final names = _activityStatsDefIds
+        .map((id) => byId[id]?.name)
+        .whereType<String>()
+        .toList();
+    return names.isEmpty
+        ? L10nManager.l10n.activityStatsDefaultHint
+        : names.join('、');
+  }
+
+  /// 选择「打卡活动」组件展示哪些活动（最多 3 个）
+  Future<void> _pickActivityStatsDefs() async {
+    final provider = context.read<ActivityCheckinProvider>();
+    if (provider.definitions.isEmpty) {
+      await provider.loadDefinitions();
+    }
+    if (!mounted) return;
+
+    final defs = provider.definitions;
+    if (defs.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(L10nManager.l10n.noActivityDefinitions)),
+      );
+      return;
+    }
+
+    final result = await MultiSelectSheet.show(
+      context,
+      title: L10nManager.l10n.selectActivitiesToShow,
+      options: defs
+          .map((d) => MultiSelectOption(key: d.id, name: '${d.emoji} ${d.name}'))
+          .toList(),
+      selectedIds: _activityStatsDefIds,
+      maxSelection: ActivityStatsCard.maxDisplayCount,
+    );
+    if (result == null || !mounted) return;
+    setState(() => _activityStatsDefIds = result);
+    _updateUiConfig();
+  }
+
   /// 构建记账页组件行（拖拽手柄 + 名称 + 开关）
   Widget _buildItemTabComponentRow({
     required String key,
@@ -748,6 +852,13 @@ class _UiConfigPageState extends State<UiConfigPage> {
         toggleValue = _showPeriodStatus;
         onChanged = (v) {
           setState(() => _showPeriodStatus = v);
+          _updateUiConfig();
+        };
+        break;
+      case 'activity_stats':
+        toggleValue = _showActivityStats;
+        onChanged = (v) {
+          setState(() => _showActivityStats = v);
           _updateUiConfig();
         };
         break;
@@ -824,6 +935,11 @@ class _UiConfigPageState extends State<UiConfigPage> {
         return (label: '按用户当月统计', description: '显示当月各用户的收入/支出柱状图');
       case 'activity_recent':
         return (label: '最近打卡活动', description: '显示最近打卡活动记录');
+      case 'activity_stats':
+        return (
+          label: L10nManager.l10n.showActivityStats,
+          description: L10nManager.l10n.showActivityStatsDescription,
+        );
       case 'debt':
         return (label: L10nManager.l10n.showDebt, description: L10nManager.l10n.showDebtDescription);
       case 'period_status':

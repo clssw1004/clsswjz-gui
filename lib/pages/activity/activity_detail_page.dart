@@ -244,7 +244,7 @@ class _ActivityDetailPageState extends State<ActivityDetailPage>
                         style: theme.textTheme.displayMedium?.copyWith(
                             fontWeight: FontWeight.bold, color: bgColor),
                       ),
-                      Text('累计',
+                      Text(L10nManager.l10n.cumulative,
                           style: theme.textTheme.labelMedium?.copyWith(
                               color: bgColor.withAlpha(180))),
                     ],

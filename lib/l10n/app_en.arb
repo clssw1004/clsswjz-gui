@@ -1450,6 +1450,77 @@
     "@tapToCheckIn": {
         "description": "Check-in sheet hint text"
     },
+    "thisMonth": "This Month",
+    "@thisMonth": {
+        "description": "This month stat label"
+    },
+    "cumulative": "Total",
+    "@cumulative": {
+        "description": "Cumulative stat label"
+    },
+    "activityCumulativeCheckIn": "Total {count} check-ins",
+    "@activityCumulativeCheckIn": {
+        "description": "Activity page footer cumulative count",
+        "placeholders": {
+            "count": {
+                "type": "int"
+            }
+        }
+    },
+    "activityCumulative": "Total {count}",
+    "@activityCumulative": {
+        "description": "Activity cumulative check-in count",
+        "placeholders": {
+            "count": {
+                "type": "int"
+            }
+        }
+    },
+    "activityLimitBadge": "Full",
+    "@activityLimitBadge": {
+        "description": "Check-in sheet daily limit badge"
+    },
+    "selectActivity": "Select Activity",
+    "@selectActivity": {
+        "description": "Pick an activity to check in"
+    },
+    "activityStatsCardTitle": "Activity Check-in",
+    "@activityStatsCardTitle": {
+        "description": "Home activity check-in card title"
+    },
+    "activityLimitReachedHint": "Daily limit reached, come back tomorrow",
+    "@activityLimitReachedHint": {
+        "description": "Check-in sheet limit reached hint"
+    },
+    "checkInSuccess": "Checked in",
+    "@checkInSuccess": {
+        "description": "Check-in success message"
+    },
+    "activityStatsDefaultHint": "Shows the top 3 most checked-in activities this month by default",
+    "@activityStatsDefaultHint": {
+        "description": "Hint when no activities are configured"
+    },
+    "selectActivitiesToShow": "Select activities to display",
+    "@selectActivitiesToShow": {
+        "description": "UI settings - choose activities shown on home"
+    },
+    "maxSelectCount": "Select up to {count}",
+    "@maxSelectCount": {
+        "description": "Multi-select limit hint",
+        "placeholders": {
+            "count": {
+                "type": "int"
+            }
+        }
+    },
+    "showActivityStats": "Activity Check-in",
+    "@showActivityStats": {
+        "description": "UI settings - show activity stats component"
+    },
+    "showActivityStatsDescription": "Show check-in activity stats; tap to check in quickly",
+    "@showActivityStatsDescription": {
+        "description": "UI settings - activity stats component description"
+    },
     "all": "All",
     "@all": {
         "description": "All"

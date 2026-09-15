@@ -6,6 +6,7 @@ class UiConfigDTO {
     this.itemTabShowDailyBar = true,
     this.itemTabShowDailyCalendar = true,
     this.itemTabShowPeriodStatus = true,
+    this.itemTabShowActivityStats = true,
     this.calendarShowIncome = true,
     this.calendarShowExpense = true,
     this.itemTabShowUserMonthly = true,
@@ -20,12 +21,14 @@ class UiConfigDTO {
     this.statisticsSelectedProjects = const [],
     this.mineTabShowActivityCheckin = true,
     this.useNewItemForm = true,
+    this.activityStatsDefIds = const [],
     this.itemTabComponentOrder = const [
       'daily_bar',
       'period_status',
       'daily_calendar',
       'user_monthly',
       'activity_recent',
+      'activity_stats',
       'debt',
     ],
   });
@@ -34,6 +37,9 @@ class UiConfigDTO {
   final bool itemTabShowDailyBar;
   final bool itemTabShowDailyCalendar;
   final bool itemTabShowPeriodStatus;
+
+  /// 是否在记账页显示「打卡活动」组件
+  final bool itemTabShowActivityStats;
   final bool calendarShowIncome;
   final bool calendarShowExpense;
 
@@ -42,6 +48,9 @@ class UiConfigDTO {
 
   /// 记账页组件显示顺序
   final List<String> itemTabComponentOrder;
+
+  /// 记账页「打卡活动」组件展示的活动定义 ID（最多 3 个，空表示自动取今日打卡活动）
+  final List<String> activityStatsDefIds;
 
   /// 是否在「我的」页面显示活动打卡入口
   final bool mineTabShowActivityCheckin;
@@ -82,6 +91,7 @@ class UiConfigDTO {
       itemTabShowDailyBar: json['itemTabShowDailyBar'] ?? true,
       itemTabShowDailyCalendar: json['itemTabShowDailyCalendar'] ?? true,
       itemTabShowPeriodStatus: json['itemTabShowPeriodStatus'] ?? true,
+      itemTabShowActivityStats: json['itemTabShowActivityStats'] ?? true,
       calendarShowIncome: json['calendarShowIncome'] ?? true,
       calendarShowExpense: json['calendarShowExpense'] ?? true,
       itemTabShowUserMonthly: json['itemTabShowUserMonthly'] ?? true,
@@ -99,6 +109,10 @@ class UiConfigDTO {
           [],
       mineTabShowActivityCheckin: json['mineTabShowActivityCheckin'] ?? true,
       useNewItemForm: json['useNewItemForm'] ?? true,
+      activityStatsDefIds: (json['activityStatsDefIds'] as List<dynamic>?)
+              ?.map((e) => e.toString())
+              .toList() ??
+          [],
       itemTabComponentOrder: _migrateComponentOrder(
         (json['itemTabComponentOrder'] as List<dynamic>?)
                 ?.map((e) => e.toString())
@@ -117,6 +131,7 @@ class UiConfigDTO {
       'itemTabShowDailyBar': uiConfig.itemTabShowDailyBar,
       'itemTabShowDailyCalendar': uiConfig.itemTabShowDailyCalendar,
       'itemTabShowPeriodStatus': uiConfig.itemTabShowPeriodStatus,
+      'itemTabShowActivityStats': uiConfig.itemTabShowActivityStats,
       'calendarShowIncome': uiConfig.calendarShowIncome,
       'calendarShowExpense': uiConfig.calendarShowExpense,
       'itemTabShowUserMonthly': uiConfig.itemTabShowUserMonthly,
@@ -131,6 +146,7 @@ class UiConfigDTO {
       'statisticsSelectedProjects': uiConfig.statisticsSelectedProjects,
       'mineTabShowActivityCheckin': uiConfig.mineTabShowActivityCheckin,
       'useNewItemForm': uiConfig.useNewItemForm,
+      'activityStatsDefIds': uiConfig.activityStatsDefIds,
       'itemTabComponentOrder': uiConfig.itemTabComponentOrder,
     };
   }
@@ -147,6 +163,7 @@ class UiConfigDTO {
     bool? itemTabShowDailyBar,
     bool? itemTabShowDailyCalendar,
     bool? itemTabShowPeriodStatus,
+    bool? itemTabShowActivityStats,
     bool? calendarShowIncome,
     bool? calendarShowExpense,
     bool? itemTabShowUserMonthly,
@@ -161,6 +178,7 @@ class UiConfigDTO {
     int? statisticsCustomRangeEnd,
     bool? mineTabShowActivityCheckin,
     bool? useNewItemForm,
+    List<String>? activityStatsDefIds,
     List<String>? itemTabComponentOrder,
   }) {
     return UiConfigDTO(
@@ -170,6 +188,8 @@ class UiConfigDTO {
           itemTabShowDailyCalendar ?? this.itemTabShowDailyCalendar,
       itemTabShowPeriodStatus:
           itemTabShowPeriodStatus ?? this.itemTabShowPeriodStatus,
+      itemTabShowActivityStats:
+          itemTabShowActivityStats ?? this.itemTabShowActivityStats,
       calendarShowIncome: calendarShowIncome ?? this.calendarShowIncome,
       calendarShowExpense: calendarShowExpense ?? this.calendarShowExpense,
       itemTabShowUserMonthly:
@@ -195,12 +215,16 @@ class UiConfigDTO {
       mineTabShowActivityCheckin:
           mineTabShowActivityCheckin ?? this.mineTabShowActivityCheckin,
       useNewItemForm: useNewItemForm ?? this.useNewItemForm,
+      activityStatsDefIds: activityStatsDefIds ?? this.activityStatsDefIds,
       itemTabComponentOrder:
           itemTabComponentOrder ?? this.itemTabComponentOrder,
     );
   }
 
-  /// 迁移组件顺序：确保 period_status 存在
+  /// 迁移组件顺序：确保新增的组件 key 存在于已保存的顺序中。
+  ///
+  /// 每个 key 各自独立判断并回填——不要用"已包含某个 key 就整体早退"的写法，
+  /// 否则后续再新增组件时，老用户永远拿不到新 key。
   static List<String> _migrateComponentOrder(List<String>? saved) {
     const defaultOrder = [
       'daily_bar',
@@ -208,14 +232,25 @@ class UiConfigDTO {
       'daily_calendar',
       'user_monthly',
       'activity_recent',
+      'activity_stats',
       'debt',
     ];
     if (saved == null) return defaultOrder;
-    if (saved.contains('period_status')) return saved;
-    // 插入到 daily_bar 之后
+
     final result = List<String>.from(saved);
-    final idx = result.indexOf('daily_bar');
-    result.insert(idx >= 0 ? idx + 1 : 0, 'period_status');
+
+    // 迁移：确保 period_status 存在（插入到 daily_bar 之后）
+    if (!result.contains('period_status')) {
+      final idx = result.indexOf('daily_bar');
+      result.insert(idx >= 0 ? idx + 1 : 0, 'period_status');
+    }
+
+    // 迁移：确保 activity_stats 存在（插入到 activity_recent 之后）
+    if (!result.contains('activity_stats')) {
+      final idx = result.indexOf('activity_recent');
+      result.insert(idx >= 0 ? idx + 1 : result.length, 'activity_stats');
+    }
+
     return result;
   }
 }

@@ -1453,6 +1453,77 @@
     "@tapToCheckIn": {
         "description": "打卡弹窗提示轻点即可打卡"
     },
+    "thisMonth": "本月",
+    "@thisMonth": {
+        "description": "本月统计标签"
+    },
+    "cumulative": "累计",
+    "@cumulative": {
+        "description": "累计统计标签"
+    },
+    "activityCumulativeCheckIn": "累计打卡 {count} 次",
+    "@activityCumulativeCheckIn": {
+        "description": "活动页底部累计打卡汇总",
+        "placeholders": {
+            "count": {
+                "type": "int"
+            }
+        }
+    },
+    "activityCumulative": "累计 {count} 次",
+    "@activityCumulative": {
+        "description": "活动累计打卡次数",
+        "placeholders": {
+            "count": {
+                "type": "int"
+            }
+        }
+    },
+    "activityLimitBadge": "已满",
+    "@activityLimitBadge": {
+        "description": "打卡弹窗已达上限徽章"
+    },
+    "selectActivity": "选择活动",
+    "@selectActivity": {
+        "description": "选择要打卡的活动"
+    },
+    "activityStatsCardTitle": "活动打卡",
+    "@activityStatsCardTitle": {
+        "description": "首页活动打卡组件标题"
+    },
+    "activityLimitReachedHint": "已达每日上限，明日再来",
+    "@activityLimitReachedHint": {
+        "description": "打卡弹窗达到每日上限提示"
+    },
+    "checkInSuccess": "打卡成功",
+    "@checkInSuccess": {
+        "description": "打卡成功提示"
+    },
+    "activityStatsDefaultHint": "默认展示本月打卡最多的 3 个活动",
+    "@activityStatsDefaultHint": {
+        "description": "未配置展示活动时的说明"
+    },
+    "selectActivitiesToShow": "选择展示的活动",
+    "@selectActivitiesToShow": {
+        "description": "UI设置-选择首页展示的打卡活动"
+    },
+    "maxSelectCount": "最多选择 {count} 个",
+    "@maxSelectCount": {
+        "description": "多选上限提示",
+        "placeholders": {
+            "count": {
+                "type": "int"
+            }
+        }
+    },
+    "showActivityStats": "打卡活动",
+    "@showActivityStats": {
+        "description": "UI设置-显示打卡活动组件"
+    },
+    "showActivityStatsDescription": "显示打卡活动统计，点击可快速打卡",
+    "@showActivityStatsDescription": {
+        "description": "UI设置-显示打卡活动组件说明"
+    },
     "all": "全部",
     "@all": {
         "description": "全部"

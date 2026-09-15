@@ -21,6 +21,7 @@ import '../../providers/activity_checkin_provider.dart';
 import '../../routes/app_routes.dart';
 import '../../theme/theme_spacing.dart';
 import '../../widgets/activity/activity_recent_records.dart';
+import '../../widgets/activity/activity_stats_card.dart';
 import '../../pages/period/widgets/period_status_card.dart';
 import '../../pages/period/widgets/period_date_picker_sheet.dart';
 import '../../providers/period_record_provider.dart';
@@ -105,11 +106,13 @@ class _ItemsTabState extends State<ItemsTab>
             syncProvider, statisticsProvider, child) {
           final bookMeta = bookProvider.selectedBook;
           final spacing = Theme.of(context).spacing;
-          // 加载最近打卡
+          // 加载打卡活动数据（最近打卡 + 活动定义 + 今日/本月计数）
           WidgetsBinding.instance.addPostFrameCallback((_) {
             final p = context.read<ActivityCheckinProvider>();
             p.loadRecentRecords();
             p.loadDefinitions();
+            p.loadTodayCounts();
+            p.loadMonthCounts();
           });
 
           return Stack(
@@ -223,6 +226,24 @@ class _ItemsTabState extends State<ItemsTab>
               },
             ),
           );
+          break;
+        case 'activity_stats':
+          if (AppConfigManager.instance.uiConfig.itemTabShowActivityStats) {
+            widgets.add(
+              Consumer<ActivityCheckinProvider>(
+                builder: (context, provider, _) {
+                  return Padding(
+                    padding: EdgeInsets.only(bottom: spacing.formItemSpacing),
+                    child: ActivityStatsCard(
+                      provider: provider,
+                      onViewAll: () => Navigator.pushNamed(
+                          context, AppRoutes.activityCheckin),
+                    ),
+                  );
+                },
+              ),
+            );
+          }
           break;
         case 'debt':
           if (AppConfigManager.instance.uiConfig.itemTabShowDebt) {

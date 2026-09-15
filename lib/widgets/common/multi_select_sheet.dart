@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../manager/l10n_manager.dart';
 import 'multi_select_dialog.dart';
 
@@ -8,18 +9,23 @@ class MultiSelectSheet extends StatefulWidget {
   final List<MultiSelectOption> options;
   final List<String>? selectedIds;
 
+  /// 最多可选数量，null 表示不限制
+  final int? maxSelection;
+
   const MultiSelectSheet({
     super.key,
     required this.title,
     required this.options,
     this.selectedIds,
+    this.maxSelection,
   });
 
   /// 便捷弹出入口
   static Future<List<String>?> show(BuildContext context,
       {required String title,
       required List<MultiSelectOption> options,
-      List<String>? selectedIds}) {
+      List<String>? selectedIds,
+      int? maxSelection}) {
     return showModalBottomSheet<List<String>>(
       context: context,
       isScrollControlled: true,
@@ -31,6 +37,7 @@ class MultiSelectSheet extends StatefulWidget {
         title: title,
         options: options,
         selectedIds: selectedIds,
+        maxSelection: maxSelection,
       ),
     );
   }
@@ -64,9 +71,23 @@ class _MultiSelectSheetState extends State<MultiSelectSheet> {
           .toList();
 
   void _toggle(String key) {
-    setState(() {
-      _selected.contains(key) ? _selected.remove(key) : _selected.add(key);
-    });
+    if (_selected.contains(key)) {
+      setState(() => _selected.remove(key));
+      return;
+    }
+    final max = widget.maxSelection;
+    if (max != null && _selected.length >= max) {
+      // 达到上限：给出可见反馈，不静默忽略
+      HapticFeedback.mediumImpact();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(L10nManager.l10n.maxSelectCount(max)),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+      return;
+    }
+    setState(() => _selected.add(key));
   }
 
   @override
@@ -111,7 +132,9 @@ class _MultiSelectSheetState extends State<MultiSelectSheet> {
                 ),
                 if (_selected.isNotEmpty)
                   Text(
-                    '${_selected.length}',
+                    widget.maxSelection != null
+                        ? '${_selected.length} / ${widget.maxSelection}'
+                        : '${_selected.length}',
                     style: t.textTheme.labelMedium
                         ?.copyWith(color: cs.primary, fontWeight: FontWeight.w600),
                   ),
