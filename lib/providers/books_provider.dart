@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../drivers/driver_factory.dart';
+import '../enums/book_type.dart';
 import '../events/special/event_book.dart';
 import '../manager/app_config_manager.dart';
 import '../models/vo/book_meta.dart';
@@ -21,13 +22,12 @@ class BooksProvider extends ChangeNotifier {
       await loadBooks(AppConfigManager.instance.userId);
     });
 
-    // 监听账目变更事件，更新统计信息
+    // 监听账目变更事件，更新年度账本实时现金净值
     _itemChangedSubscription =
         EventBus.instance.on<ItemChangedEvent>((event) async {
-      // 如果当前选中的账本与变更的账目所属账本一致，则更新统计信息
-      if (_selectedBook != null &&
-          event.item.accountBookId == _selectedBook!.id) {
-        // 统计信息已移动到StatisticsProvider中，这里不再处理
+      final bookId = event.item.accountBookId;
+      if (_cashBalances.containsKey(bookId)) {
+        await _reloadCashBalance(bookId);
       }
     });
   }
@@ -43,6 +43,30 @@ class BooksProvider extends ChangeNotifier {
 
   /// 是否正在加载账本列表
   bool _loading = false;
+
+  /// 年度账本实时现金净值缓存（bookId -> 净值）
+  final Map<String, double> _cashBalances = {};
+  Map<String, double> get cashBalances => _cashBalances;
+
+  /// 重新加载单个账本的实时现金净值
+  Future<void> _reloadCashBalance(String bookId) async {
+    final value = await ServiceManager.accountBookService
+        .getCurrentCashBalance(bookId);
+    _cashBalances[bookId] = value;
+    notifyListeners();
+  }
+
+  /// 加载所有年度账本的实时现金净值
+  Future<void> _loadCashBalances() async {
+    _cashBalances.clear();
+    for (final book in _books) {
+      if (book.bookType == BookType.yearly) {
+        _cashBalances[book.id] = await ServiceManager.accountBookService
+            .getCurrentCashBalance(book.id);
+      }
+    }
+    notifyListeners();
+  }
 
   /// 获取账本列表
   List<UserBookVO> get books => _books;
@@ -70,6 +94,7 @@ class BooksProvider extends ChangeNotifier {
       if (result.ok) {
         _books.clear();
         _books.addAll(result.data ?? []);
+        await _loadCashBalances();
 
         // 获取默认账本ID
         final defaultBookId = AppConfigManager.instance.defaultBookId;
@@ -119,6 +144,7 @@ class BooksProvider extends ChangeNotifier {
           AppConfigManager.instance.setDefaultBookId(null);
           _selectedBook = null;
         }
+        _cashBalances.remove(bookId);
         // 重新加载账本列表
         await loadBooks(AppConfigManager.instance.userId);
         return true;
