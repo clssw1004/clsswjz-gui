@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:drift/drift.dart' show Value;
+
 import '../../../../database/database.dart';
 import '../../../../database/tables/account_book_table.dart';
 import '../../../../enums/business_type.dart';
@@ -47,14 +49,22 @@ class BookCULog<T> extends LogBuilder<AccountBookTableCompanion, String> {
       String? description,
       CurrencySymbol? currencySymbol = CurrencySymbol.cny,
       String? icon,
-      String? defaultFundId}) {
+      String? defaultFundId,
+      String? bookType,
+      int? yearlyYear,
+      double? openingCashBalance,
+      double? closingCashBalance}) {
     return BookCULog().who(who).doCreate().withData(
         AccountBookTable.toCreateCompanion(who,
             name: name,
             description: description,
             currencySymbol: currencySymbol?.symbol ?? CurrencySymbol.cny.symbol,
             icon: icon,
-            defaultFundId: defaultFundId)) as BookCULog;
+            defaultFundId: defaultFundId,
+            bookType: bookType,
+            yearlyYear: yearlyYear,
+            openingCashBalance: openingCashBalance,
+            closingCashBalance: closingCashBalance)) as BookCULog;
   }
 
   static BookCULog update(String who, String bookId,
@@ -63,14 +73,22 @@ class BookCULog<T> extends LogBuilder<AccountBookTableCompanion, String> {
       CurrencySymbol? currencySymbol,
       String? icon,
       String? defaultFundId,
-      List<BookMemberVO>? members}) {
+      List<BookMemberVO>? members,
+      Value<String?> bookType = const Value.absent(),
+      Value<int?> yearlyYear = const Value.absent(),
+      Value<double?> openingCashBalance = const Value.absent(),
+      Value<double?> closingCashBalance = const Value.absent()}) {
     return BookCULog().inBook(bookId).doUpdate().who(who).withData(
         AccountBookTable.toUpdateCompanion(who,
             name: name,
             description: description,
             currencySymbol: currencySymbol?.symbol ?? CurrencySymbol.cny.symbol,
             icon: icon,
-            defaultFundId: defaultFundId)) as BookCULog;
+            defaultFundId: defaultFundId,
+            bookType: bookType,
+            yearlyYear: yearlyYear,
+            openingCashBalance: openingCashBalance,
+            closingCashBalance: closingCashBalance)) as BookCULog;
   }
 
   static BookCULog fromLog(LogSync log) {
@@ -92,12 +110,27 @@ class BookCULog<T> extends LogBuilder<AccountBookTableCompanion, String> {
 
   static BookCULog fromUpdateLog(LogSync log) {
     Map<String, dynamic> data = jsonDecode(log.operateData);
+    double? toDouble(dynamic v) => v == null ? null : (v as num).toDouble();
     return BookCULog.update(log.operatorId, log.parentId,
         name: data['name'],
         description: data['description'],
-        currencySymbol: CurrencySymbol.fromSymbol(data['currencySymbol']),
+        currencySymbol: data['currencySymbol'] == null
+            ? null
+            : CurrencySymbol.fromSymbol(data['currencySymbol']),
         icon: data['icon'],
-        defaultFundId: data['defaultFundId']);
+        defaultFundId: data['defaultFundId'],
+        bookType: data.containsKey('bookType')
+            ? Value<String?>(data['bookType'] as String?)
+            : const Value.absent(),
+        yearlyYear: data.containsKey('yearlyYear')
+            ? Value<int?>(data['yearlyYear'] as int?)
+            : const Value.absent(),
+        openingCashBalance: data.containsKey('openingCashBalance')
+            ? Value<double?>(toDouble(data['openingCashBalance']))
+            : const Value.absent(),
+        closingCashBalance: data.containsKey('closingCashBalance')
+            ? Value<double?>(toDouble(data['closingCashBalance']))
+            : const Value.absent());
   }
 }
 

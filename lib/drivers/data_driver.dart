@@ -79,6 +79,10 @@ abstract class BookDataDriver {
       String? defaultFundName,
       String? defaultCategoryName,
       String? defaultShopName,
+      String? bookType,
+      int? yearlyYear,
+      double? openingCashBalance,
+      double? closingCashBalance,
       List<BookMemberVO> members = const []});
 
   /// 删除账本
@@ -91,6 +95,10 @@ abstract class BookDataDriver {
       CurrencySymbol? currencySymbol,
       String? icon,
       String? defaultFundId,
+      String? bookType,
+      int? yearlyYear,
+      double? openingCashBalance,
+      double? closingCashBalance,
       List<BookMemberVO> members = const []});
 
   /// 获取账本

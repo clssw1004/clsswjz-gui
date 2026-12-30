@@ -12,6 +12,7 @@ import '../../constants/default_book_values.constant.dart';
 import '../../database/database.dart';
 import '../../utils/date_util.dart';
 import '../../enums/account_type.dart';
+import '../../enums/book_type.dart';
 import '../../enums/business_type.dart';
 import '../../enums/debt_clear_state.dart';
 import '../../enums/debt_type.dart';
@@ -23,6 +24,7 @@ import '../../manager/app_config_manager.dart';
 import '../../manager/dao_manager.dart';
 import '../../manager/database_manager.dart';
 import '../../manager/service_manager.dart';
+import '../../services/account_book_service.dart';
 import '../../models/dto/attachment_filter_dto.dart';
 import '../../models/dto/item_filter_dto.dart';
 import '../../models/vo/attachment_show_vo.dart';
@@ -169,12 +171,32 @@ class LogDataDriver implements BookDataDriver {
       String? defaultFundName,
       String? defaultCategoryName,
       String? defaultShopName,
+      String? bookType,
+      int? yearlyYear,
+      double? openingCashBalance,
+      double? closingCashBalance,
       List<BookMemberVO> members = const []}) async {
+    final effectiveType = bookType ?? BookType.normal.code;
+    final createError = AccountBookService.validateBookTypeFields(
+      existingBookType: null,
+      existingYearlyYear: null,
+      newBookType: effectiveType,
+      newYearlyYear: yearlyYear,
+    );
+    if (createError != null) {
+      return OperateResult.failWithMessage(message: createError);
+    }
+    final isYearly = effectiveType == BookType.yearly.code;
     final bookId = await BookCULog.create(userId,
             name: name,
             description: description,
             currencySymbol: currencySymbol ?? CurrencySymbol.cny,
-            icon: icon ?? defaultIcon())
+            icon: icon ?? defaultIcon(),
+            defaultFundId: defaultFundId,
+            bookType: effectiveType,
+            yearlyYear: isYearly ? yearlyYear : null,
+            openingCashBalance: isYearly ? openingCashBalance : null,
+            closingCashBalance: isYearly ? closingCashBalance : null)
         .execute();
 
     await addBookMember(userId, bookId,
@@ -212,13 +234,51 @@ class LogDataDriver implements BookDataDriver {
       CurrencySymbol? currencySymbol,
       String? icon,
       String? defaultFundId,
+      String? bookType,
+      int? yearlyYear,
+      double? openingCashBalance,
+      double? closingCashBalance,
       List<BookMemberVO> members = const []}) async {
+    final existing = await DaoManager.bookDao.findById(bookId);
+    if (existing == null) {
+      return OperateResult.failWithMessage(message: '账本不存在');
+    }
+    final typeError = AccountBookService.validateBookTypeFields(
+      existingBookType: existing.bookType,
+      existingYearlyYear: existing.yearlyYear,
+      newBookType: bookType,
+      newYearlyYear: yearlyYear,
+    );
+    if (typeError != null) {
+      return OperateResult.failWithMessage(message: typeError);
+    }
+    final canEditType = AccountBookService.canEditBookType(existing);
+    final finalType = existing.bookType ?? bookType ?? BookType.normal.code;
+    final isYearly = finalType == BookType.yearly.code;
+    final finalYear = existing.yearlyYear ?? yearlyYear;
+
+    final Value<String?> bookTypeValue =
+        canEditType ? Value<String?>(finalType) : const Value.absent();
+    final Value<int?> yearlyYearValue = isYearly
+        ? (canEditType ? Value<int?>(finalYear) : const Value.absent())
+        : const Value<int?>(null);
+    final Value<double?> openingValue = isYearly
+        ? Value<double?>(openingCashBalance)
+        : const Value<double?>(null);
+    final Value<double?> closingValue = isYearly
+        ? Value<double?>(closingCashBalance)
+        : const Value<double?>(null);
+
     await BookCULog.update(who, bookId,
             name: name,
             description: description,
             currencySymbol: currencySymbol,
             icon: icon,
-            defaultFundId: defaultFundId)
+            defaultFundId: defaultFundId,
+            bookType: bookTypeValue,
+            yearlyYear: yearlyYearValue,
+            openingCashBalance: openingValue,
+            closingCashBalance: closingValue)
         .execute();
     final book = await getBook(who, bookId);
     final diff =

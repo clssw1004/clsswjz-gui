@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../database/database.dart';
+import '../../enums/book_type.dart';
 import '../../enums/currency_symbol.dart';
 
 /// 用户账本视图对象
@@ -47,6 +48,18 @@ class UserBookVO {
   /// 默认资金账户ID
   final String? defaultFundId;
 
+  /// 账本类型（null 表示历史未设置）
+  final BookType? bookType;
+
+  /// 年度账本的自然年度
+  final int? yearlyYear;
+
+  /// 起始现金净值（年度账本）
+  final double? openingCashBalance;
+
+  /// 结束现金净值（年度账本）
+  final double? closingCashBalance;
+
   const UserBookVO({
     required this.id,
     required this.name,
@@ -62,6 +75,10 @@ class UserBookVO {
     required this.permission,
     this.members = const [],
     this.defaultFundId,
+    this.bookType,
+    this.yearlyYear,
+    this.openingCashBalance,
+    this.closingCashBalance,
   });
 
   /// 从账本对象创建视图对象
@@ -87,6 +104,10 @@ class UserBookVO {
       permission: permission,
       members: members,
       defaultFundId: accountBook.defaultFundId,
+      bookType: BookType.fromCode(accountBook.bookType),
+      yearlyYear: accountBook.yearlyYear,
+      openingCashBalance: accountBook.openingCashBalance,
+      closingCashBalance: accountBook.closingCashBalance,
     );
   }
 
@@ -104,6 +125,10 @@ class UserBookVO {
       updatedAt: updatedAt,
       defaultFundId: defaultFundId,
       isRemoved: false,
+      bookType: bookType?.code,
+      yearlyYear: yearlyYear,
+      openingCashBalance: openingCashBalance,
+      closingCashBalance: closingCashBalance,
     );
   }
 }
