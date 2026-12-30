@@ -42,11 +42,18 @@ void main() {
   });
 
   Future<void> pumpPage(WidgetTester tester,
-      {bool dismissOnboarding = true}) async {
+      {bool dismissOnboarding = true, int? year, int? month}) async {
+    // 指定目标月份，避免用例依赖运行时的当前月份
+    final provider = PeriodRecordProvider();
+    if (year != null && month != null) {
+      await provider.changeMonth(year, month);
+    } else {
+      await provider.loadRecords();
+    }
     await tester.pumpWidget(
       MultiProvider(
         providers: [
-          ChangeNotifierProvider(create: (_) => PeriodRecordProvider()..loadRecords()),
+          ChangeNotifierProvider.value(value: provider),
           // 页面 _loadSharedUsers 需要（v1.5.0 共享功能引入）
           ChangeNotifierProvider(create: (_) => SharedModuleProvider()),
         ],
@@ -79,7 +86,7 @@ void main() {
         startDate: '2026-08-10',
         endDate: '2026-08-14',
       ));
-      await pumpPage(tester);
+      await pumpPage(tester, year: 2026, month: 8);
 
       // 点击周期内的日期 08-12
       await tester.tap(find.text('12'));
@@ -111,7 +118,7 @@ void main() {
           mood: 'bad',
         ),
       );
-      await pumpPage(tester);
+      await pumpPage(tester, year: 2026, month: 8);
 
       await tester.tap(find.text('12'));
       await tester.pumpAndSettle();
@@ -123,8 +130,8 @@ void main() {
     });
 
     testWidgets('点击历史空白日：显示补记操作', (tester) async {
-      await pumpPage(tester);
-      // 当前月无任何周期，08-05 是历史空白日
+      await pumpPage(tester, year: 2026, month: 8);
+      // 2026-08 无任何周期，08-05 是历史空白日
       await tester.tap(find.text('5'));
       await tester.pumpAndSettle();
 
@@ -143,7 +150,7 @@ void main() {
     });
 
     testWidgets('面板可关闭', (tester) async {
-      await pumpPage(tester);
+      await pumpPage(tester, year: 2026, month: 8);
       await tester.tap(find.text('5'));
       await tester.pumpAndSettle();
       expect(find.text('补记经期'), findsOneWidget);
@@ -154,7 +161,7 @@ void main() {
     });
 
     testWidgets('补记弹窗：结束日期必填，无"经期进行中"开关', (tester) async {
-      await pumpPage(tester);
+      await pumpPage(tester, year: 2026, month: 8);
       await tester.tap(find.text('5'));
       await tester.pumpAndSettle();
 
