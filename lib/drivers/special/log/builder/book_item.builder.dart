@@ -81,6 +81,7 @@ class ItemCULog extends LogBuilder<AccountItemTableCompanion, String> {
       String? projectCode,
       String? source,
       String? sourceId,
+      bool excludeFromStats = false,
       List<AttachmentVO>? attachments}) {
     final builder = ItemCULog().who(who).inBook(bookId).doCreate().withData(
         AccountItemTable.toCreateCompanion(who, bookId,
@@ -93,7 +94,8 @@ class ItemCULog extends LogBuilder<AccountItemTableCompanion, String> {
             shopCode: shopCode,
             projectCode: projectCode,
             source: source,
-            sourceId: sourceId)) as ItemCULog;
+            sourceId: sourceId,
+            excludeFromStats: excludeFromStats)) as ItemCULog;
     builder._tagCodes = tagCodes;
     return builder;
   }
@@ -107,7 +109,8 @@ class ItemCULog extends LogBuilder<AccountItemTableCompanion, String> {
       String? fundId,
       String? shopCode,
       List<String>? tagCodes,
-      String? projectCode}) {
+      String? projectCode,
+      bool? excludeFromStats}) {
     final builder = ItemCULog()
         .who(userId)
         .inBook(bookId)
@@ -121,13 +124,16 @@ class ItemCULog extends LogBuilder<AccountItemTableCompanion, String> {
             accountDate: accountDate,
             fundId: fundId,
             shopCode: shopCode,
-            projectCode: projectCode)) as ItemCULog;
+            projectCode: projectCode,
+            excludeFromStats: excludeFromStats)) as ItemCULog;
     builder._tagCodes = tagCodes;
     return builder;
   }
 
   static ItemCULog fromCreateLog(LogSync log) {
     Map<String, dynamic> data = jsonDecode(log.operateData);
+    // 历史日志缺少 excludeFromStats 时默认 false
+    data['excludeFromStats'] ??= false;
     List<String>? tagCodes;
     if (data.containsKey('tagCodes')) {
       tagCodes = (data['tagCodes'] as List).cast<String>();
@@ -168,6 +174,7 @@ class ItemCULog extends LogBuilder<AccountItemTableCompanion, String> {
       fundId: data['fundId'],
       shopCode: data['shopCode'],
       projectCode: data['projectCode'],
+      excludeFromStats: data['excludeFromStats'] as bool?,
     );
     builder._tagCodes = tagCodes;
     return builder;

@@ -121,6 +121,7 @@ abstract class BookDataDriver {
       String? projectCode,
       String? source,
       String? sourceId,
+      bool excludeFromStats = false,
       List<File>? files});
 
   /// 删除账目
@@ -141,6 +142,7 @@ abstract class BookDataDriver {
     String? shopCode,
     List<String>? tagCodes,
     String? projectCode,
+    bool? excludeFromStats,
     List<AttachmentVO>? attachments,
   });
 

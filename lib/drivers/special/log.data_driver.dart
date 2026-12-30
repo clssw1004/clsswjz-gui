@@ -329,6 +329,7 @@ class LogDataDriver implements BookDataDriver {
       String? projectCode,
       String? source,
       String? sourceId,
+      bool excludeFromStats = false,
       List<File>? files}) async {
     final id = await ItemCULog.create(who, bookId,
             amount: amount,
@@ -341,7 +342,8 @@ class LogDataDriver implements BookDataDriver {
             tagCodes: tagCodes,
             projectCode: projectCode,
             source: source,
-            sourceId: sourceId)
+            sourceId: sourceId,
+            excludeFromStats: excludeFromStats)
         .execute();
     if (files != null && files.isNotEmpty) {
       for (var file in files) {
@@ -409,6 +411,7 @@ class LogDataDriver implements BookDataDriver {
       String? shopCode,
       List<String>? tagCodes,
       String? projectCode,
+      bool? excludeFromStats,
       List<AttachmentVO>? attachments}) async {
     await ItemCULog.update(who, bookId, itemId,
             amount: amount,
@@ -419,7 +422,8 @@ class LogDataDriver implements BookDataDriver {
             fundId: fundId,
             shopCode: shopCode,
             tagCodes: tagCodes,
-            projectCode: projectCode)
+            projectCode: projectCode,
+            excludeFromStats: excludeFromStats)
         .execute();
     await updateAttachments(who, BusinessType.item, itemId, attachments ?? []);
     return OperateResult.success(null);

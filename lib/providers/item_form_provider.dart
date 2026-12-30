@@ -261,6 +261,18 @@ class ItemFormProvider extends ChangeNotifier {
     await partUpdate(attachments: attachments);
   }
 
+  /// 更新不计入收支标识
+  void updateExcludeFromStats(bool exclude) {
+    _item = _item.copyWith(excludeFromStats: exclude);
+    notifyListeners();
+  }
+
+  /// 更新不计入收支标识并保存（编辑模式）
+  Future<void> updateExcludeFromStatsAndSave(bool exclude) async {
+    updateExcludeFromStats(exclude);
+    await partUpdate(excludeFromStats: exclude);
+  }
+
   /// 加载分类
   Future<void> loadCategories(String bookId, String type) async {
     final result = await DriverFactory.driver.listAllCategoriesByBook(
@@ -406,6 +418,7 @@ class ItemFormProvider extends ChangeNotifier {
       tagCodes: _item.tags.map((t) => t.code).toList(),
       projectCode: _item.projectCode,
       accountDate: _item.accountDate,
+      excludeFromStats: _item.excludeFromStats,
       files: _attachments
           .where((attachment) => attachment.file != null)
           .map((attachment) => attachment.file!)
@@ -433,6 +446,7 @@ class ItemFormProvider extends ChangeNotifier {
     List<String>? tagCodes,
     String? projectCode,
     String? accountDate,
+    bool? excludeFromStats,
     List<AttachmentVO>? attachments,
   }) async {
     if (_saving) return true;
@@ -457,6 +471,7 @@ class ItemFormProvider extends ChangeNotifier {
         shopCode: shopCode,
         tagCodes: tagCodes,
         projectCode: projectCode,
+        excludeFromStats: excludeFromStats,
         attachments: attachments,
       );
       if (result.ok) {
