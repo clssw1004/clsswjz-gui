@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.5.5] - 2026-12-30
+
+### Features
+
+- New account book types: create yearly books or normal books; yearly books can set a calendar year and opening/closing cash balances
+- Yearly books only accept entries within their calendar year, and recurring entries outside the year are skipped when auto-generated
+- Existing books can set their book type and year once when edited; the setting is locked afterwards
+- Show the real-time cash balance of yearly books on the book list, book edit page, and the statistics page title bar
+- New "Exclude from Income & Expense" switch on entries: excluded entries do not count toward statistics, monthly reports, or the real-time cash balance
+- Excluded entries are marked in the entry list and entry cards
+
 ## [1.5.4] - 2026-09-15
 
 ### Features
