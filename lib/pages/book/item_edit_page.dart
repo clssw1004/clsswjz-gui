@@ -10,6 +10,7 @@ import '../../models/vo/user_fund_vo.dart';
 import '../../models/vo/user_item_vo.dart';
 import '../../providers/item_form_provider.dart';
 import '../../utils/color_util.dart';
+import '../../utils/book_date_guard.dart';
 import '../../utils/navigation_util.dart';
 import '../../widgets/common/common_app_bar.dart';
 import '../../theme/theme_spacing.dart';
@@ -140,11 +141,20 @@ class _AccountItemFormState extends State<_AccountItemForm> {
 
   /// 选择日期
   Future<void> _selectDate() async {
+    final book = widget.provider.bookMeta;
+    final first = BookDateGuard.firstDate(book.bookType, book.yearlyYear) ??
+        DateTime(2000);
+    final last = BookDateGuard.lastDate(book.bookType, book.yearlyYear) ??
+        DateTime(2100);
+    final initial = DateFormat('yyyy-MM-dd').parse(_selectedDate);
+    final clampedInitial = initial.isBefore(first)
+        ? first
+        : (initial.isAfter(last) ? last : initial);
     final DateTime? picked = await showDatePicker(
       context: context,
-      initialDate: DateFormat('yyyy-MM-dd').parse(_selectedDate),
-      firstDate: DateTime(2000),
-      lastDate: DateTime(2100),
+      initialDate: clampedInitial,
+      firstDate: first,
+      lastDate: last,
     );
 
     if (picked != null) {
@@ -495,6 +505,16 @@ class _AccountItemFormState extends State<_AccountItemForm> {
           SizedBox(height: spacing.formGroupSpacing),
 
           // === 备注 ===
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            secondary: Icon(Icons.visibility_off_outlined,
+                size: 20, color: colorScheme.onSurfaceVariant),
+            title: Text(L10nManager.l10n.excludeFromStats,
+                style: theme.textTheme.bodyMedium),
+            value: provider.item.excludeFromStats,
+            onChanged: (value) => provider.updateExcludeFromStatsAndSave(value),
+          ),
+          SizedBox(height: spacing.formItemSpacing),
           CommonTextFormField(
             initialValue: _descriptionController.text,
             labelText: L10nManager.l10n.description,
