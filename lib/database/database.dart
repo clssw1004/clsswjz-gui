@@ -60,7 +60,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 21;
+  int get schemaVersion => 22;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -194,6 +194,23 @@ class AppDatabase extends _$AppDatabase {
             // （period_record_table 已废弃移除，不再创建）
             await m.create(periodCycleTable);
             await m.create(periodDailyRecordTable);
+          }
+          if (from < 22) {
+            // 版本21到版本22的迁移：
+            // account_book_table 新增账本类型/年度/起止现金净值
+            // account_item_table 新增 exclude_from_stats
+            try {
+              await m.addColumn(accountBookTable, accountBookTable.bookType);
+              await m.addColumn(accountBookTable, accountBookTable.yearlyYear);
+              await m.addColumn(
+                  accountBookTable, accountBookTable.openingCashBalance);
+              await m.addColumn(
+                  accountBookTable, accountBookTable.closingCashBalance);
+              await m.addColumn(
+                  accountItemTable, accountItemTable.excludeFromStats);
+            } catch (_) {
+              // 列已存在时忽略
+            }
           }
         },
       );
