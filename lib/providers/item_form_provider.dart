@@ -15,6 +15,7 @@ import '../models/vo/book_meta.dart';
 import '../models/vo/user_book_vo.dart';
 import '../models/vo/user_item_vo.dart';
 import '../utils/date_util.dart';
+import '../utils/book_date_guard.dart';
 import '../models/vo/attachment_vo.dart';
 import '../manager/app_config_manager.dart';
 import '../drivers/driver_factory.dart';
@@ -25,8 +26,7 @@ import '../services/smart_sort_service.dart';
 import '../models/vo/bookkeeping_rule_vo.dart';
 
 /// 账目表单状态管理
-class ItemFormProvider extends ChangeNotifier {
-  /// 账本数据
+class ItemFormProvider extends ChangeNotifier {  /// 账本数据
   final BookMetaVO _bookMeta;
   BookMetaVO get bookMeta => _bookMeta;
 
@@ -110,7 +110,7 @@ class ItemFormProvider extends ChangeNotifier {
               fundId: bookMeta.defaultFundId,
               type: AccountItemType.expense.code,
               amount: 0,
-              accountDate: DateTime.now().toString().substring(0, 10),
+              accountDate: _defaultAccountDate(bookMeta),
               createdBy: AppConfigManager.instance.userId,
               updatedBy: AppConfigManager.instance.userId,
               createdAt: DateUtil.now(),
@@ -194,9 +194,20 @@ class ItemFormProvider extends ChangeNotifier {
 
   /// 切换账本（仅新增模式可用）
   void changeBook(UserBookVO book) {
+    final parts = _item.accountDate.split(' ');
+    final timePart = parts.length > 1 ? parts[1] : '00:00:00';
+    final datePart = parts.first;
+    final parsed = DateTime.tryParse(datePart);
+    var date = datePart;
+    if (parsed != null) {
+      final clamped =
+          BookDateGuard.clampDate(book.bookType, book.yearlyYear, parsed);
+      date = _formatDate(clamped);
+    }
     _item = _item.copyWith(
       accountBookId: book.id,
       fundId: book.defaultFundId ?? _item.fundId,
+      accountDate: '$date $timePart',
     );
     notifyListeners();
   }
@@ -575,4 +586,14 @@ class ItemFormProvider extends ChangeNotifier {
     _attachments = attachments;
     notifyListeners();
   }
+}
+
+String _formatDate(DateTime d) =>
+    '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+/// 新增账目默认日期：年度账本下收敛到该年度内
+String _defaultAccountDate(BookMetaVO bookMeta) {
+  final clamped = BookDateGuard.clampDate(
+      bookMeta.bookType, bookMeta.yearlyYear, DateTime.now());
+  return _formatDate(clamped);
 }
