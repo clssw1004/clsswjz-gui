@@ -233,6 +233,7 @@ class _ItemListCalendarState extends State<ItemListCalendar> {
     double income = 0;
     double expense = 0;
     for (var item in items) {
+      if (item.excludeFromStats) continue;
       if (item.amount > 0) {
         income += item.amount;
       } else {

@@ -207,6 +207,16 @@ class ItemTileAdvance extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 12),
+                        if (item.excludeFromStats)
+                          Padding(
+                            padding: const EdgeInsets.only(right: 4),
+                            child: Tooltip(
+                              message: L10nManager.l10n.excludeFromStats,
+                              child: Icon(Icons.visibility_off_outlined,
+                                  size: 14,
+                                  color: theme.colorScheme.onSurfaceVariant),
+                            ),
+                          ),
                         Text(
                           '${item.amount > 0 ? "+" : ""}${item.amount.toStringAsFixed(2)}',
                           style: theme.textTheme.titleSmall?.copyWith(

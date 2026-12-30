@@ -237,6 +237,7 @@ class _ItemListAdvanceState extends State<ItemListAdvance> {
       // 计算统计数据
       if (includeStats) {
         for (final item in dailyItems) {
+          if (item.excludeFromStats) continue;
           if (AccountItemType.fromCode(item.type) == AccountItemType.income) {
             currentIncome += item.amount;
           } else if (AccountItemType.fromCode(item.type) ==
