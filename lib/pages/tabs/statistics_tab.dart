@@ -79,6 +79,47 @@ class _StatisticsTabState extends State<StatisticsTab> {
           // 构建主界面布局（时间范围选择器始终显示）
           return Column(
             children: [
+              // 年度账本：实时现金净值（位于时间范围选择器上方）
+              if (booksProvider.selectedBook?.bookType == BookType.yearly) ...[
+                Padding(
+                  padding: spacing.formPadding.copyWith(bottom: 0),
+                  child: CommonCardContainer(
+                    padding: const EdgeInsets.all(16),
+                    child: Row(
+                      children: [
+                        Icon(Icons.account_balance_wallet_outlined,
+                            size: 20,
+                            color: Theme.of(context).colorScheme.primary),
+                        const SizedBox(width: 8),
+                        Text(
+                          L10nManager.l10n.currentCashBalance,
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodyMedium
+                              ?.copyWith(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant),
+                        ),
+                        const Spacer(),
+                        Text(
+                          statisticsProvider.yearlyCashBalance == null
+                              ? '--'
+                              : '${booksProvider.selectedBook!.currencySymbol.symbol}${statisticsProvider.yearlyCashBalance!.toStringAsFixed(2)}',
+                          style: Theme.of(context)
+                              .textTheme
+                              .titleMedium
+                              ?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  color:
+                                      Theme.of(context).colorScheme.primary),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                SizedBox(height: spacing.formItemSpacing),
+              ],
               Padding(
                 padding: spacing.formPadding.copyWith(bottom: 0),
                 child: TimeRangeSelector(
@@ -277,37 +318,6 @@ class _StatisticsTabState extends State<StatisticsTab> {
             title: _selectedRange == 'month'
                 ? L10nManager.l10n.currentMonth
                 : L10nManager.l10n.total,
-          ),
-
-        // 年度账本：实时现金净值
-        if (booksProvider.selectedBook?.bookType == BookType.yearly)
-          Padding(
-            padding: EdgeInsets.only(bottom: spacing.formGroupSpacing),
-            child: CommonCardContainer(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                children: [
-                  Icon(Icons.account_balance_wallet_outlined,
-                      size: 20, color: Theme.of(context).colorScheme.primary),
-                  const SizedBox(width: 8),
-                  Text(
-                    L10nManager.l10n.currentCashBalance,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color:
-                            Theme.of(context).colorScheme.onSurfaceVariant),
-                  ),
-                  const Spacer(),
-                  Text(
-                    statisticsProvider.yearlyCashBalance == null
-                        ? '--'
-                        : '${booksProvider.selectedBook!.currencySymbol.symbol}${statisticsProvider.yearlyCashBalance!.toStringAsFixed(2)}',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: Theme.of(context).colorScheme.primary),
-                  ),
-                ],
-              ),
-            ),
           ),
 
         // 按项目统计卡片 - 根据配置决定是否显示
