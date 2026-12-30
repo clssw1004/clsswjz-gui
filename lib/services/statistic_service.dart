@@ -79,6 +79,7 @@ class StatisticService {
     // 获取最近一天的日期
     final lastDayQuery = db.selectOnly(db.accountItemTable)
       ..where(db.accountItemTable.accountBookId.equals(accountBookId) &
+          db.accountItemTable.excludeFromStats.equals(false) &
           (db.accountItemTable.type.equals(AccountItemType.income.code) |
               db.accountItemTable.type.equals(AccountItemType.expense.code)))
       ..orderBy([OrderingTerm.desc(db.accountItemTable.accountDate)])
@@ -101,6 +102,7 @@ class StatisticService {
     // 查询最近一天的收入
     final incomeQuery = db.selectOnly(db.accountItemTable)
       ..where(db.accountItemTable.accountBookId.equals(accountBookId) &
+          db.accountItemTable.excludeFromStats.equals(false) &
           db.accountItemTable.type.equals(AccountItemType.income.code) &
           db.accountItemTable.accountDate.isBetweenValues(
             start != null
@@ -118,6 +120,7 @@ class StatisticService {
     // 查询最近一天的退款（source='item' 且 sourceId 指向本账本中 type == expense 的账目）
     final refundQuery = db.selectOnly(db.accountItemTable)
       ..where(db.accountItemTable.accountBookId.equals(accountBookId) &
+          db.accountItemTable.excludeFromStats.equals(false) &
           db.accountItemTable.source.equals(BusinessType.item.code) &
           db.accountItemTable.sourceId.isInQuery(
               db.selectOnly(db.accountItemTable)
@@ -141,6 +144,7 @@ class StatisticService {
     // 查询最近一天的支出
     final expenseQuery = db.selectOnly(db.accountItemTable)
       ..where(db.accountItemTable.accountBookId.equals(accountBookId) &
+          db.accountItemTable.excludeFromStats.equals(false) &
           db.accountItemTable.type.equals(AccountItemType.expense.code) &
           db.accountItemTable.accountDate.isBetweenValues(
             start != null
@@ -190,6 +194,7 @@ class StatisticService {
     // 查询本月的收入
     final incomeQuery = db.selectOnly(db.accountItemTable)
       ..where(db.accountItemTable.accountBookId.equals(accountBookId) &
+          db.accountItemTable.excludeFromStats.equals(false) &
           db.accountItemTable.type.equals(AccountItemType.income.code) &
           db.accountItemTable.accountDate.isBetweenValues(
             start != null
@@ -207,6 +212,7 @@ class StatisticService {
     // 本月退款
     final refundQuery = db.selectOnly(db.accountItemTable)
       ..where(db.accountItemTable.accountBookId.equals(accountBookId) &
+          db.accountItemTable.excludeFromStats.equals(false) &
           db.accountItemTable.source.equals(BusinessType.item.code) &
           db.accountItemTable.sourceId.isInQuery(refundSubQuery) &
           db.accountItemTable.accountDate.isBetweenValues(
@@ -225,6 +231,7 @@ class StatisticService {
     // 查询本月的支出
     final expenseQuery = db.selectOnly(db.accountItemTable)
       ..where(db.accountItemTable.accountBookId.equals(accountBookId) &
+          db.accountItemTable.excludeFromStats.equals(false) &
           db.accountItemTable.type.equals(AccountItemType.expense.code) &
           db.accountItemTable.accountDate.isBetweenValues(
             start != null
@@ -264,6 +271,7 @@ class StatisticService {
     // 使用SQL聚合函数直接计算收入总额
     final incomeQuery = db.selectOnly(db.accountItemTable)
       ..where(db.accountItemTable.accountBookId.equals(accountBookId) &
+          db.accountItemTable.excludeFromStats.equals(false) &
           db.accountItemTable.type.equals(AccountItemType.income.code) &
           (start != null && end != null
               ? db.accountItemTable.accountDate.isBetweenValues(
@@ -279,6 +287,7 @@ class StatisticService {
     // 所有时间段的退款
     final refundQuery = db.selectOnly(db.accountItemTable)
       ..where(db.accountItemTable.accountBookId.equals(accountBookId) &
+          db.accountItemTable.excludeFromStats.equals(false) &
           db.accountItemTable.source.equals(BusinessType.item.code) &
           db.accountItemTable.sourceId.isInQuery(refundSubQuery) &
           (start != null && end != null
@@ -295,6 +304,7 @@ class StatisticService {
     // 使用SQL聚合函数直接计算支出总额
     final expenseQuery = db.selectOnly(db.accountItemTable)
       ..where(db.accountItemTable.accountBookId.equals(accountBookId) &
+          db.accountItemTable.excludeFromStats.equals(false) &
           db.accountItemTable.type.equals(AccountItemType.expense.code) &
           (start != null && end != null
               ? db.accountItemTable.accountDate.isBetweenValues(
@@ -331,6 +341,7 @@ class StatisticService {
     // 统计收入类别
     final incomeQuery = db.selectOnly(db.accountItemTable)
       ..where(db.accountItemTable.accountBookId.equals(accountBookId) &
+          db.accountItemTable.excludeFromStats.equals(false) &
           db.accountItemTable.type.equals(AccountItemType.income.code) &
           (db.accountItemTable.source.isNull() |
                   db.accountItemTable.source.equals(BusinessType.item.code).not() |
@@ -380,6 +391,7 @@ class StatisticService {
     // 统计支出类别
     final expenseQuery = db.selectOnly(db.accountItemTable)
       ..where(db.accountItemTable.accountBookId.equals(accountBookId) &
+          db.accountItemTable.excludeFromStats.equals(false) &
           db.accountItemTable.type.equals(AccountItemType.expense.code) &
           (start != null && end != null
               ? db.accountItemTable.accountDate.isBetweenValues(
@@ -446,6 +458,7 @@ class StatisticService {
     // 查询当月有收支记录的日期
     final dateQuery = db.selectOnly(db.accountItemTable)
       ..where(db.accountItemTable.accountBookId.equals(accountBookId) &
+          db.accountItemTable.excludeFromStats.equals(false) &
           db.accountItemTable.accountDate
               .isBetweenValues('$monthStart 00:00:00', '$monthEnd 23:59:59'))
       ..addColumns([db.accountItemTable.accountDate])
@@ -469,6 +482,7 @@ class StatisticService {
       // 查询当天的收入
       final incomeQuery = db.selectOnly(db.accountItemTable)
         ..where(db.accountItemTable.accountBookId.equals(accountBookId) &
+            db.accountItemTable.excludeFromStats.equals(false) &
             db.accountItemTable.type.equals(AccountItemType.income.code) &
             db.accountItemTable.accountDate.isBetweenValues(dateStart, dateEnd))
         ..addColumns([db.accountItemTable.amount.sum()]);
@@ -480,6 +494,7 @@ class StatisticService {
       // 查询当天的支出
       final expenseQuery = db.selectOnly(db.accountItemTable)
         ..where(db.accountItemTable.accountBookId.equals(accountBookId) &
+            db.accountItemTable.excludeFromStats.equals(false) &
             db.accountItemTable.type.equals(AccountItemType.expense.code) &
             db.accountItemTable.accountDate.isBetweenValues(dateStart, dateEnd))
         ..addColumns([db.accountItemTable.amount.sum()]);
@@ -491,6 +506,7 @@ class StatisticService {
       // 本日退款
       final refundQuery = db.selectOnly(db.accountItemTable)
         ..where(db.accountItemTable.accountBookId.equals(accountBookId) &
+            db.accountItemTable.excludeFromStats.equals(false) &
             db.accountItemTable.source.equals(BusinessType.item.code) &
             db.accountItemTable.sourceId.isInQuery(refundSubQuery) &
             db.accountItemTable.accountDate.isBetweenValues(dateStart, dateEnd))
@@ -530,6 +546,7 @@ class StatisticService {
     // 以 createdBy 作为用户ID分组统计收入
     final incomeQuery = db.selectOnly(db.accountItemTable)
       ..where(db.accountItemTable.accountBookId.equals(accountBookId) &
+          db.accountItemTable.excludeFromStats.equals(false) &
           db.accountItemTable.type.equals(AccountItemType.income.code) &
           db.accountItemTable.accountDate.isBetweenValues(monthStart, monthEnd))
       ..addColumns([
@@ -541,6 +558,7 @@ class StatisticService {
 
     final expenseQuery = db.selectOnly(db.accountItemTable)
       ..where(db.accountItemTable.accountBookId.equals(accountBookId) &
+          db.accountItemTable.excludeFromStats.equals(false) &
           db.accountItemTable.type.equals(AccountItemType.expense.code) &
           db.accountItemTable.accountDate.isBetweenValues(monthStart, monthEnd))
       ..addColumns([
@@ -636,13 +654,17 @@ class StatisticService {
 
     final dateFilterIncome = startStr != null && endStr != null
         ? (db.accountItemTable.accountDate.isBetweenValues(startStr, endStr) &
+            db.accountItemTable.excludeFromStats.equals(false) &
             db.accountItemTable.type.equals(AccountItemType.income.code))
-        : db.accountItemTable.type.equals(AccountItemType.income.code);
+        : (db.accountItemTable.excludeFromStats.equals(false) &
+            db.accountItemTable.type.equals(AccountItemType.income.code));
 
     final dateFilterExpense = startStr != null && endStr != null
         ? (db.accountItemTable.accountDate.isBetweenValues(startStr, endStr) &
+            db.accountItemTable.excludeFromStats.equals(false) &
             db.accountItemTable.type.equals(AccountItemType.expense.code))
-        : db.accountItemTable.type.equals(AccountItemType.expense.code);
+        : (db.accountItemTable.excludeFromStats.equals(false) &
+            db.accountItemTable.type.equals(AccountItemType.expense.code));
 
     // 查询收入
     final incomeQuery = db.selectOnly(db.accountItemTable)
