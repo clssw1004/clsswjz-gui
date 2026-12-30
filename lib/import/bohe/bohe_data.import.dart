@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:csv/csv.dart';
 
 import '../../drivers/driver_factory.dart';
+import '../../drivers/special/log/builder/book_item.builder.dart';
 import '../../enums/account_type.dart';
 import '../../enums/import_source.dart';
 import '../../enums/symbol_type.dart';
@@ -119,7 +120,8 @@ class BoheDataImport extends ImportInterface {
             symbolMap: projectMap,
             symbolType: SymbolType.project,
             record: record);
-        await DriverFactory.driver.createItem(
+        // 导入允许任意日期：直接走 ItemCULog，绕过年度账本的日期校验
+        await ItemCULog.create(
             userNickNameMap[record.author]?.id ?? who, bookMeta.id,
             amount: record.amount,
             type: AccountItemType.fromCode(record.type) ??
@@ -130,7 +132,7 @@ class BoheDataImport extends ImportInterface {
             fundId: fund?.id,
             shopCode: shop?.code,
             tagCodes: tag?.code != null ? [tag!.code] : null,
-            projectCode: project?.code);
+            projectCode: project?.code).execute();
       }
     });
   }

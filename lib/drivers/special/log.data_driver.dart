@@ -11,7 +11,9 @@ import '../../constants/constant.dart';
 import '../../constants/default_book_values.constant.dart';
 import '../../database/database.dart';
 import '../../utils/date_util.dart';
+import '../../utils/book_date_guard.dart';
 import '../../enums/account_type.dart';
+import '../../enums/book_type.dart';
 import '../../enums/business_type.dart';
 import '../../enums/debt_clear_state.dart';
 import '../../enums/debt_type.dart';
@@ -23,6 +25,7 @@ import '../../manager/app_config_manager.dart';
 import '../../manager/dao_manager.dart';
 import '../../manager/database_manager.dart';
 import '../../manager/service_manager.dart';
+import '../../services/account_book_service.dart';
 import '../../models/dto/attachment_filter_dto.dart';
 import '../../models/dto/item_filter_dto.dart';
 import '../../models/vo/attachment_show_vo.dart';
@@ -169,12 +172,32 @@ class LogDataDriver implements BookDataDriver {
       String? defaultFundName,
       String? defaultCategoryName,
       String? defaultShopName,
+      String? bookType,
+      int? yearlyYear,
+      double? openingCashBalance,
+      double? closingCashBalance,
       List<BookMemberVO> members = const []}) async {
+    final effectiveType = bookType ?? BookType.normal.code;
+    final createError = AccountBookService.validateBookTypeFields(
+      existingBookType: null,
+      existingYearlyYear: null,
+      newBookType: effectiveType,
+      newYearlyYear: yearlyYear,
+    );
+    if (createError != null) {
+      return OperateResult.failWithMessage(message: createError);
+    }
+    final isYearly = effectiveType == BookType.yearly.code;
     final bookId = await BookCULog.create(userId,
             name: name,
             description: description,
             currencySymbol: currencySymbol ?? CurrencySymbol.cny,
-            icon: icon ?? defaultIcon())
+            icon: icon ?? defaultIcon(),
+            defaultFundId: defaultFundId,
+            bookType: effectiveType,
+            yearlyYear: isYearly ? yearlyYear : null,
+            openingCashBalance: isYearly ? openingCashBalance : null,
+            closingCashBalance: isYearly ? closingCashBalance : null)
         .execute();
 
     await addBookMember(userId, bookId,
@@ -212,13 +235,51 @@ class LogDataDriver implements BookDataDriver {
       CurrencySymbol? currencySymbol,
       String? icon,
       String? defaultFundId,
+      String? bookType,
+      int? yearlyYear,
+      double? openingCashBalance,
+      double? closingCashBalance,
       List<BookMemberVO> members = const []}) async {
+    final existing = await DaoManager.bookDao.findById(bookId);
+    if (existing == null) {
+      return OperateResult.failWithMessage(message: '账本不存在');
+    }
+    final typeError = AccountBookService.validateBookTypeFields(
+      existingBookType: existing.bookType,
+      existingYearlyYear: existing.yearlyYear,
+      newBookType: bookType,
+      newYearlyYear: yearlyYear,
+    );
+    if (typeError != null) {
+      return OperateResult.failWithMessage(message: typeError);
+    }
+    final canEditType = AccountBookService.canEditBookType(existing);
+    final finalType = existing.bookType ?? bookType ?? BookType.normal.code;
+    final isYearly = finalType == BookType.yearly.code;
+    final finalYear = existing.yearlyYear ?? yearlyYear;
+
+    final Value<String?> bookTypeValue =
+        canEditType ? Value<String?>(finalType) : const Value.absent();
+    final Value<int?> yearlyYearValue = isYearly
+        ? (canEditType ? Value<int?>(finalYear) : const Value.absent())
+        : const Value<int?>(null);
+    final Value<double?> openingValue = isYearly
+        ? Value<double?>(openingCashBalance)
+        : const Value<double?>(null);
+    final Value<double?> closingValue = isYearly
+        ? Value<double?>(closingCashBalance)
+        : const Value<double?>(null);
+
     await BookCULog.update(who, bookId,
             name: name,
             description: description,
             currencySymbol: currencySymbol,
             icon: icon,
-            defaultFundId: defaultFundId)
+            defaultFundId: defaultFundId,
+            bookType: bookTypeValue,
+            yearlyYear: yearlyYearValue,
+            openingCashBalance: openingValue,
+            closingCashBalance: closingValue)
         .execute();
     final book = await getBook(who, bookId);
     final diff =
@@ -269,7 +330,15 @@ class LogDataDriver implements BookDataDriver {
       String? projectCode,
       String? source,
       String? sourceId,
+      bool excludeFromStats = false,
       List<File>? files}) async {
+    final book = await DaoManager.bookDao.findById(bookId);
+    if (book != null &&
+        !BookDateGuard.canCreateDate(
+            BookType.fromCode(book.bookType), book.yearlyYear, accountDate)) {
+      return OperateResult.failWithMessage(
+          message: '年度账本只能记录 ${book.yearlyYear} 年内的账目');
+    }
     final id = await ItemCULog.create(who, bookId,
             amount: amount,
             description: description,
@@ -281,7 +350,8 @@ class LogDataDriver implements BookDataDriver {
             tagCodes: tagCodes,
             projectCode: projectCode,
             source: source,
-            sourceId: sourceId)
+            sourceId: sourceId,
+            excludeFromStats: excludeFromStats)
         .execute();
     if (files != null && files.isNotEmpty) {
       for (var file in files) {
@@ -349,7 +419,19 @@ class LogDataDriver implements BookDataDriver {
       String? shopCode,
       List<String>? tagCodes,
       String? projectCode,
+      bool? excludeFromStats,
       List<AttachmentVO>? attachments}) async {
+    if (accountDate != null) {
+      final oldItem = await DaoManager.itemDao.findById(itemId);
+      final book = await DaoManager.bookDao.findById(bookId);
+      if (oldItem != null &&
+          book != null &&
+          !BookDateGuard.canUpdateDate(BookType.fromCode(book.bookType),
+              book.yearlyYear, accountDate, oldItem.accountDate)) {
+        return OperateResult.failWithMessage(
+            message: '年度账本只能记录 ${book.yearlyYear} 年内的账目');
+      }
+    }
     await ItemCULog.update(who, bookId, itemId,
             amount: amount,
             description: description,
@@ -359,7 +441,8 @@ class LogDataDriver implements BookDataDriver {
             fundId: fundId,
             shopCode: shopCode,
             tagCodes: tagCodes,
-            projectCode: projectCode)
+            projectCode: projectCode,
+            excludeFromStats: excludeFromStats)
         .execute();
     await updateAttachments(who, BusinessType.item, itemId, attachments ?? []);
     return OperateResult.success(null);

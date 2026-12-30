@@ -28,6 +28,7 @@ import '../../widgets/common/multi_select_dialog.dart';
 import '../../widgets/common/multi_select_sheet.dart';
 import '../../widgets/common/tree_select_form_field.dart';
 import '../../utils/color_util.dart';
+import '../../utils/book_date_guard.dart';
 
 class ItemAddPage extends StatelessWidget {
   final BookMetaVO bookMeta;
@@ -100,17 +101,27 @@ class _AccountItemFormState extends State<_AccountItemForm> {
 
     // 初始化日期和时间
     if (widget.provider.item.id.isEmpty) {
+      final book = widget.provider.bookMeta;
       // 预填日期时间或使用当前时间
       final itemDate = widget.provider.item.accountDate;
       if (itemDate.contains(' ')) {
-        // 已有预填的日期时间
-        _selectedDate = itemDate.split(' ')[0];
+        // 已有预填的日期时间（年度账本下收敛到年度内）
+        final datePart = itemDate.split(' ')[0];
+        final prefilledDate = DateTime.tryParse(datePart);
+        _selectedDate = prefilledDate == null
+            ? datePart
+            : DateFormat('yyyy-MM-dd').format(BookDateGuard.clampDate(
+                book.bookType, book.yearlyYear, prefilledDate));
         final timePart = itemDate.split(' ')[1];
         _selectedTime = timePart.length >= 5 ? timePart.substring(0, 5) : '00:00';
+        if (_selectedDate != datePart) {
+          widget.provider.item.updateDateTime(_selectedDate, '$_selectedTime:00');
+        }
       } else {
-        final now = DateTime.now();
-        _selectedDate = DateFormat('yyyy-MM-dd').format(now);
-        _selectedTime = DateFormat('HH:mm').format(now);
+        final clamped = BookDateGuard.clampDate(
+            book.bookType, book.yearlyYear, DateTime.now());
+        _selectedDate = DateFormat('yyyy-MM-dd').format(clamped);
+        _selectedTime = DateFormat('HH:mm').format(DateTime.now());
         widget.provider.item.updateDateTime(_selectedDate, '$_selectedTime:00');
       }
 
@@ -144,11 +155,20 @@ class _AccountItemFormState extends State<_AccountItemForm> {
 
   /// 选择日期
   Future<void> _selectDate() async {
+    final book = widget.provider.bookMeta;
+    final first = BookDateGuard.firstDate(book.bookType, book.yearlyYear) ??
+        DateTime(2000);
+    final last = BookDateGuard.lastDate(book.bookType, book.yearlyYear) ??
+        DateTime(2100);
+    final initial = DateFormat('yyyy-MM-dd').parse(_selectedDate);
+    final clampedInitial = initial.isBefore(first)
+        ? first
+        : (initial.isAfter(last) ? last : initial);
     final DateTime? picked = await showDatePicker(
       context: context,
-      initialDate: DateFormat('yyyy-MM-dd').parse(_selectedDate),
-      firstDate: DateTime(2000),
-      lastDate: DateTime(2100),
+      initialDate: clampedInitial,
+      firstDate: first,
+      lastDate: last,
     );
 
     if (picked != null) {
@@ -482,6 +502,16 @@ class _AccountItemFormState extends State<_AccountItemForm> {
           SizedBox(height: spacing.formGroupSpacing),
 
           // === 备注 ===
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            secondary: Icon(Icons.visibility_off_outlined,
+                size: 20, color: colorScheme.onSurfaceVariant),
+            title: Text(L10nManager.l10n.excludeFromStats,
+                style: theme.textTheme.bodyMedium),
+            value: provider.item.excludeFromStats,
+            onChanged: provider.updateExcludeFromStats,
+          ),
+          SizedBox(height: spacing.formItemSpacing),
           CommonTextFormField(
             initialValue: _descriptionController.text,
             labelText: L10nManager.l10n.description,

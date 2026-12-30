@@ -15,6 +15,7 @@ import '../../models/vo/user_fund_vo.dart';
 import '../../models/vo/user_item_vo.dart';
 import '../../theme/theme_spacing.dart';
 import '../../utils/color_util.dart';
+import '../../utils/book_date_guard.dart';
 import '../../widgets/book/amount_input.dart';
 import '../../widgets/common/common_app_bar.dart';
 import '../../widgets/common/common_badge.dart';
@@ -61,9 +62,11 @@ class _RefundFormPageState extends State<RefundFormPage> {
     // 初始化账户
     _selectedFundId = widget.originalItem.fundId;
 
-    // 初始化日期和时间为当前时间
+    // 初始化日期和时间为当前时间（年度账本下收敛到年度内）
     final now = DateTime.now();
-    _selectedDate = DateFormat('yyyy-MM-dd').format(now);
+    final clamped = BookDateGuard.clampDate(
+        widget.bookMeta.bookType, widget.bookMeta.yearlyYear, now);
+    _selectedDate = DateFormat('yyyy-MM-dd').format(clamped);
     _selectedTime = DateFormat('HH:mm').format(now);
 
     // 从bookMeta中获取funds列表并转换为UserFundVO
@@ -152,11 +155,21 @@ class _RefundFormPageState extends State<RefundFormPage> {
 
   /// 选择日期
   Future<void> _selectDate() async {
+    final first = BookDateGuard.firstDate(
+            widget.bookMeta.bookType, widget.bookMeta.yearlyYear) ??
+        DateTime(2000);
+    final last = BookDateGuard.lastDate(
+            widget.bookMeta.bookType, widget.bookMeta.yearlyYear) ??
+        DateTime(2100);
+    final initial = DateFormat('yyyy-MM-dd').parse(_selectedDate);
+    final clampedInitial = initial.isBefore(first)
+        ? first
+        : (initial.isAfter(last) ? last : initial);
     final DateTime? picked = await showDatePicker(
       context: context,
-      initialDate: DateFormat('yyyy-MM-dd').parse(_selectedDate),
-      firstDate: DateTime(2000),
-      lastDate: DateTime(2100),
+      initialDate: clampedInitial,
+      firstDate: first,
+      lastDate: last,
     );
 
     if (picked != null) {

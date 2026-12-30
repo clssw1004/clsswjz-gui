@@ -7,6 +7,7 @@ import '../enums/account_type.dart';
 import '../events/event_bus.dart';
 import '../events/special/event_book.dart';
 import '../models/vo/statistic_vo.dart';
+import '../services/account_book_service.dart';
 import '../services/statistic_service.dart';
 
 /// 统计数据提供者，用于管理统计页面数据
@@ -88,6 +89,25 @@ class StatisticsProvider extends ChangeNotifier {
   bool _loadingBookStatistic = false;
   bool get loadingBookStatistic => _loadingBookStatistic;
 
+  /// 当前账本的实时现金净值（仅年度账本展示）
+  double? _yearlyCashBalance;
+  double? get yearlyCashBalance => _yearlyCashBalance;
+
+  Future<void> loadYearlyCashBalance(String? bookId) async {
+    if (bookId == null) {
+      _yearlyCashBalance = null;
+      notifyListeners();
+      return;
+    }
+    try {
+      _yearlyCashBalance =
+          await AccountBookService().getCurrentCashBalance(bookId);
+    } catch (_) {
+      _yearlyCashBalance = null;
+    }
+    notifyListeners();
+  }
+
   StatisticsProvider() {
     // 默认时间范围与页面初始一致：本月
     final now = DateTime.now();
@@ -101,6 +121,7 @@ class StatisticsProvider extends ChangeNotifier {
       loadDailyStatistics(event.book.id);
       loadUserMonthlyStatistics(event.book.id);
       loadProjectMonthlyStatistics(event.book.id, start: _currentStart, end: _currentEnd);
+      loadYearlyCashBalance(event.book.id);
     });
 
     _itemChangedSubscription = EventBus.instance.on<ItemChangedEvent>((event) {
@@ -110,6 +131,7 @@ class StatisticsProvider extends ChangeNotifier {
       loadDailyStatistics(event.item.accountBookId);
       loadUserMonthlyStatistics(event.item.accountBookId);
       loadProjectMonthlyStatistics(event.item.accountBookId, start: _currentStart, end: _currentEnd);
+      loadYearlyCashBalance(event.item.accountBookId);
     });
   }
 

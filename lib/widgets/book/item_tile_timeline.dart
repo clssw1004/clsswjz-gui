@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../manager/l10n_manager.dart';
 import '../../models/vo/user_item_vo.dart';
 import '../../utils/color_util.dart';
 import '../../enums/account_type.dart';
@@ -134,6 +135,15 @@ class ItemTileTimeline extends StatelessWidget {
           ),
         ),
         const Spacer(),
+        if (item.excludeFromStats)
+          Padding(
+            padding: const EdgeInsets.only(right: 4),
+            child: Tooltip(
+              message: L10nManager.l10n.excludeFromStats,
+              child: Icon(Icons.visibility_off_outlined,
+                  size: 14, color: colorScheme.onSurfaceVariant),
+            ),
+          ),
         Flexible(
           child: FittedBox(
             fit: BoxFit.scaleDown,

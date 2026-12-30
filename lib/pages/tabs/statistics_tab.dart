@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../drivers/driver_factory.dart';
+import '../../enums/book_type.dart';
 import '../../manager/app_config_manager.dart';
 import '../../manager/l10n_manager.dart';
 import '../../services/monthly_report_service.dart';
@@ -59,46 +60,60 @@ class _StatisticsTabState extends State<StatisticsTab> {
   Widget build(BuildContext context) {
     final l10n = L10nManager.l10n;
 
-    return Scaffold(
-      appBar: CommonAppBar(
-        title: Text(l10n.tabStatistics),
-        showBackButton: false,
-        centerTitle: false,
-      ),
-      body: Consumer2<BooksProvider, StatisticsProvider>(
-        builder: (context, booksProvider, statisticsProvider, child) {
-          // 检查是否有选中的账本
-          if (booksProvider.selectedBook == null) {
-            return CommonEmptyView(message: l10n.noData);
-          }
-
-          final spacing = Theme.of(context).spacing;
-
-          // 构建主界面布局（时间范围选择器始终显示）
-          return Column(
-            children: [
-              Padding(
-                padding: spacing.formPadding.copyWith(bottom: 0),
-                child: TimeRangeSelector(
-                  selectedRange: _selectedRange,
-                  customRange: _customRange,
-                  onChanged: (range, custom) {
-                    setState(() {
-                      _selectedRange = range;
-                      _customRange = custom;
-                    });
-                    _reloadStatistics(context);
-                  },
+    return Consumer2<BooksProvider, StatisticsProvider>(
+      builder: (context, booksProvider, statisticsProvider, child) {
+        final book = booksProvider.selectedBook;
+        return Scaffold(
+          appBar: CommonAppBar(
+            title: Text(l10n.tabStatistics),
+            showBackButton: false,
+            centerTitle: false,
+            actions: [
+              if (book?.bookType == BookType.yearly)
+                Padding(
+                  padding: const EdgeInsets.only(right: 12),
+                  child: Center(
+                    child: _YearlyCashBalanceBadge(
+                      symbol: book!.currencySymbol.symbol,
+                      value: statisticsProvider.yearlyCashBalance,
+                    ),
+                  ),
                 ),
-              ),
-              SizedBox(height: spacing.formItemSpacing),
-              Expanded(
-                child: _buildContentArea(context, statisticsProvider),
-              ),
             ],
-          );
-        },
-      ),
+          ),
+          body: book == null
+              ? CommonEmptyView(message: l10n.noData)
+              : _buildBody(context, statisticsProvider),
+        );
+      },
+    );
+  }
+
+  /// 主界面布局（时间范围选择器始终显示）
+  Widget _buildBody(
+      BuildContext context, StatisticsProvider statisticsProvider) {
+    final spacing = Theme.of(context).spacing;
+    return Column(
+      children: [
+        Padding(
+          padding: spacing.formPadding.copyWith(bottom: 0),
+          child: TimeRangeSelector(
+            selectedRange: _selectedRange,
+            customRange: _customRange,
+            onChanged: (range, custom) {
+              setState(() {
+                _selectedRange = range;
+                _customRange = custom;
+              });
+              _reloadStatistics(context);
+            },
+          ),
+        ),
+        SizedBox(height: spacing.formItemSpacing),
+        Expanded(
+          child: _buildContentArea(context, statisticsProvider),
+        ),
+      ],
     );
   }
 
@@ -138,6 +153,7 @@ class _StatisticsTabState extends State<StatisticsTab> {
     statisticsProvider.loadStatistics(bookId, start: start, end: end);
     statisticsProvider.loadBookStatisticInfo(bookId, start: start, end: end);
     statisticsProvider.loadProjectMonthlyStatistics(bookId, start: start, end: end);
+    statisticsProvider.loadYearlyCashBalance(bookId);
     _loadActivityStatistics(start, end);
     _saveSelectedRange();
   }
@@ -313,4 +329,51 @@ class _ActivityGroup {
   int count = 0;
 
   _ActivityGroup({required this.name, required this.emoji, this.definition});
+}
+
+/// 标题栏年度账本实时现金净值徽章
+class _YearlyCashBalanceBadge extends StatelessWidget {
+  final String symbol;
+  final double? value;
+
+  const _YearlyCashBalanceBadge({
+    required this.symbol,
+    required this.value,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    return Tooltip(
+      message: L10nManager.l10n.currentCashBalance,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: colorScheme.primaryContainer,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.account_balance_wallet_outlined,
+              size: 14,
+              color: colorScheme.onPrimaryContainer,
+            ),
+            const SizedBox(width: 4),
+            Text(
+              value == null ? '--' : '$symbol${value!.toStringAsFixed(2)}',
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: colorScheme.onPrimaryContainer,
+                fontWeight: FontWeight.w600,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

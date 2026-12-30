@@ -95,6 +95,9 @@ class UserItemVO {
   /// 账目来源ID
   String? sourceId;
 
+  /// 不计入收支标识
+  bool excludeFromStats;
+
   UserItemVO({
     required this.id,
     required this.amount,
@@ -121,6 +124,7 @@ class UserItemVO {
     required this.updatedAtString,
     this.source,
     this.sourceId,
+    this.excludeFromStats = false,
   });
 
   /// 从账目对象创建视图对象
@@ -158,6 +162,7 @@ class UserItemVO {
       updatedByName: updatedByName,
       source: item.source,
       sourceId: item.sourceId,
+      excludeFromStats: item.excludeFromStats,
       createdAtString: _formatTimestamp(item.createdAt),
       updatedAtString: _formatTimestamp(item.updatedAt),
     );
@@ -176,6 +181,7 @@ class UserItemVO {
       shopCode: vo.shopCode,
       tagCode: vo.firstTagCode,
       projectCode: vo.projectCode,
+      excludeFromStats: vo.excludeFromStats,
       createdBy: vo.createdBy,
       updatedBy: vo.updatedBy,
       createdAt: vo.createdAt,
@@ -247,6 +253,7 @@ class UserItemVO {
     String? updatedByName,
     String? createdAtString,
     String? updatedAtString,
+    bool? excludeFromStats,
   }) {
     return UserItemVO(
       id: id ?? this.id,
@@ -272,6 +279,7 @@ class UserItemVO {
       updatedByName: updatedByName ?? this.updatedByName,
       createdAtString: createdAtString ?? this.createdAtString,
       updatedAtString: updatedAtString ?? this.updatedAtString,
+      excludeFromStats: excludeFromStats ?? this.excludeFromStats,
     );
   }
 

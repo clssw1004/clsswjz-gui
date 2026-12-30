@@ -114,6 +114,7 @@ class _ItemsListViewState extends State<ItemsListView> {
       currentExpense = 0;
       if (includeStats) {
         for (final item in dailyItems) {
+          if (item.excludeFromStats) continue;
           final itemType = AccountItemType.fromCode(item.type);
           if (itemType == AccountItemType.income) {
             currentIncome += item.amount;

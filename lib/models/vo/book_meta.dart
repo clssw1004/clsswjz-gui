@@ -27,5 +27,9 @@ class BookMetaVO extends UserBookVO {
             updatedAt: bookInfo.updatedAt,
             permission: bookInfo.permission,
             members: bookInfo.members,
-            defaultFundId: bookInfo.defaultFundId);
+            defaultFundId: bookInfo.defaultFundId,
+            bookType: bookInfo.bookType,
+            yearlyYear: bookInfo.yearlyYear,
+            openingCashBalance: bookInfo.openingCashBalance,
+            closingCashBalance: bookInfo.closingCashBalance);
 }

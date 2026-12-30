@@ -3131,5 +3131,45 @@
     "reportListTitle": "报表",
     "@reportListTitle": {
         "description": "报表列表页标题"
+    },
+    "bookType": "账本类型",
+    "@bookType": {
+        "description": "账本类型标签"
+    },
+    "normalBook": "普通账本",
+    "@normalBook": {
+        "description": "普通账本类型选项"
+    },
+    "yearlyBook": "年度账本",
+    "@yearlyBook": {
+        "description": "年度账本类型选项"
+    },
+    "bookYear": "年度",
+    "@bookYear": {
+        "description": "年度账本的年度字段标签"
+    },
+    "bookTypeLockedHint": "保存后不可修改",
+    "@bookTypeLockedHint": {
+        "description": "设置历史账本类型时的提示"
+    },
+    "openingCashBalance": "起始现金净值",
+    "@openingCashBalance": {
+        "description": "起始现金净值标签"
+    },
+    "closingCashBalance": "结束现金净值",
+    "@closingCashBalance": {
+        "description": "结束现金净值标签"
+    },
+    "currentCashBalance": "实时现金净值",
+    "@currentCashBalance": {
+        "description": "实时现金净值标签"
+    },
+    "excludeFromStats": "不计入收支",
+    "@excludeFromStats": {
+        "description": "账目不计入统计的标签"
+    },
+    "dateOutsideBookYear": "年度账本只能记录该年度内的账目",
+    "@dateOutsideBookYear": {
+        "description": "账目日期超出年度账本范围时的错误提示"
     }
 }

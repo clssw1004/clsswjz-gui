@@ -23,6 +23,9 @@ class AccountItemTable extends BaseAccountBookTable {
   TextColumn get source => text().nullable().named('source')();
   /// 账目来源ID
   TextColumn get sourceId => text().nullable().named('source_id')();
+  /// 不计入收支标识：true 时不计入任何收支统计与实时现金净值
+  BoolColumn get excludeFromStats =>
+      boolean().named('exclude_from_stats').withDefault(const Constant(false))();
 
   static AccountItemTableCompanion toUpdateCompanion(
     String who, {
@@ -35,6 +38,7 @@ class AccountItemTable extends BaseAccountBookTable {
     String? fundId,
     String? shopCode,
     String? projectCode,
+    bool? excludeFromStats,
   }) {
     return AccountItemTableCompanion(
       updatedBy: Value(who),
@@ -48,6 +52,7 @@ class AccountItemTable extends BaseAccountBookTable {
       fundId: Value.absentIfNull(fundId),
       shopCode: Value.absentIfNull(shopCode),
       projectCode: Value.absentIfNull(projectCode),
+      excludeFromStats: Value.absentIfNull(excludeFromStats),
       createdBy: const Value.absent(),
       createdAt: const Value.absent(),
   );
@@ -56,6 +61,7 @@ class AccountItemTable extends BaseAccountBookTable {
   static AccountItemTableCompanion toCreateCompanion(
     String who,
     String accountBookId, {
+    String? id,
     required double amount,
     String? description,
     required AccountItemType type,
@@ -66,9 +72,10 @@ class AccountItemTable extends BaseAccountBookTable {
     String? projectCode,
     String? source,
     String? sourceId,
+    bool excludeFromStats = false,
   }) =>
       AccountItemTableCompanion(
-        id: Value(IdUtil.genId()),
+        id: Value(id ?? IdUtil.genId()),
         accountBookId: Value(accountBookId),
         amount: Value(amount),
         description: Value.absentIfNull(description),
@@ -78,6 +85,7 @@ class AccountItemTable extends BaseAccountBookTable {
         fundId: Value.absentIfNull(fundId),
         shopCode: Value.absentIfNull(shopCode),
         projectCode: Value.absentIfNull(projectCode),
+        excludeFromStats: Value(excludeFromStats),
         createdBy: Value(who),
         createdAt: Value(DateUtil.now()),
         updatedBy: Value(who),
@@ -104,6 +112,7 @@ class AccountItemTable extends BaseAccountBookTable {
     MapUtil.setIfPresent(map, 'projectCode', companion.projectCode);
     MapUtil.setIfPresent(map, 'source', companion.source);
     MapUtil.setIfPresent(map, 'sourceId', companion.sourceId);
+    MapUtil.setIfPresent(map, 'excludeFromStats', companion.excludeFromStats);
     return jsonEncode(map);
   }
 }

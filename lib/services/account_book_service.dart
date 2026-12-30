@@ -1,4 +1,6 @@
+import 'package:drift/drift.dart' hide Column;
 import '../database/database.dart';
+import '../enums/book_type.dart';
 import '../manager/dao_manager.dart';
 import '../manager/database_manager.dart';
 import '../models/common.dart';
@@ -9,6 +11,63 @@ import '../utils/id_util.dart';
 import 'base_service.dart';
 
 class AccountBookService extends BaseService {
+  /// 是否允许设置/修改账本类型（集中锁定规则：仅历史未设置账本可设置一次）
+  static bool canEditBookType(AccountBook book) => book.bookType == null;
+
+  /// 是否允许设置/修改年度（集中锁定规则：仅历史未设置账本可设置一次）
+  static bool canEditBookYear(AccountBook book) => book.bookType == null;
+
+  /// 校验账本类型/年度字段
+  /// 返回 null 表示允许；否则返回错误文案
+  static String? validateBookTypeFields({
+    required String? existingBookType,
+    required int? existingYearlyYear,
+    String? newBookType,
+    int? newYearlyYear,
+  }) {
+    if (newBookType != null && BookType.fromCode(newBookType) == null) {
+      return '无效的账本类型';
+    }
+    if (existingBookType != null &&
+        newBookType != null &&
+        newBookType != existingBookType) {
+      return '账本类型设置后不可修改';
+    }
+    final effectiveType =
+        existingBookType ?? newBookType ?? BookType.normal.code;
+    final effectiveYear =
+        existingBookType == null ? newYearlyYear : existingYearlyYear;
+
+    if (effectiveType == BookType.yearly.code) {
+      if (effectiveYear == null ||
+          effectiveYear < 1970 ||
+          effectiveYear > 2100) {
+        return '年度账本必须选择有效的年份（1970-2100）';
+      }
+      if (existingBookType != null &&
+          newYearlyYear != null &&
+          newYearlyYear != existingYearlyYear) {
+        return '账本年度的设置后不可修改';
+      }
+    }
+    return null;
+  }
+
+  /// 年度账本实时现金净值 = 起始现金净值 + Σ(未标记「不计入收支」的账目金额)
+  Future<double> getCurrentCashBalance(String bookId) async {
+    final db = DatabaseManager.db;
+    final book = await DaoManager.bookDao.findById(bookId);
+    if (book == null) return 0;
+    final opening = book.openingCashBalance ?? 0.0;
+    final query = db.selectOnly(db.accountItemTable)
+      ..addColumns([db.accountItemTable.amount.sum()])
+      ..where(db.accountItemTable.accountBookId.equals(bookId) &
+          db.accountItemTable.excludeFromStats.equals(false));
+    final row = await query.getSingle();
+    final sum = row.read(db.accountItemTable.amount.sum()) ?? 0.0;
+    return opening + sum;
+  }
+
   /// 获取账本信息
   Future<BookMetaVO?> getBookMeta(String userId, String bookId) async {
     UserBookVO? userBook = await getAccountBook(userId, bookId);

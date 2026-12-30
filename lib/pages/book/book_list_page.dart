@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../enums/book_type.dart';
 import '../../manager/app_config_manager.dart';
 import '../../manager/l10n_manager.dart';
 import '../../models/vo/user_book_vo.dart';
@@ -110,6 +111,7 @@ class _BookListPageState extends State<BookListPage> {
                   child: _BookCard(
                     book: book,
                     userId: AppConfigManager.instance.userId,
+                    cashBalance: provider.cashBalances[book.id],
                     onEdit: () => _showAccountBookForm(context, book),
                   ),
                 );
@@ -175,11 +177,13 @@ class _BookListPageState extends State<BookListPage> {
 class _BookCard extends StatelessWidget {
   final UserBookVO book;
   final String userId;
+  final double? cashBalance;
   final VoidCallback onEdit;
 
   const _BookCard({
     required this.book,
     required this.userId,
+    this.cashBalance,
     required this.onEdit,
   });
 
@@ -264,6 +268,18 @@ class _BookCard extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
+                        if (book.bookType == BookType.yearly &&
+                            cashBalance != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Text(
+                              '${L10nManager.l10n.currentCashBalance}: ${book.currencySymbol.symbol}${cashBalance!.toStringAsFixed(2)}',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: colorScheme.primary,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
                         const SizedBox(height: 10),
                         // metadata row
                         Row(
@@ -277,6 +293,14 @@ class _BookCard extends StatelessWidget {
                                 ),
                               ),
                             ),
+                            if (book.bookType == BookType.yearly &&
+                                book.yearlyYear != null) ...[
+                              const SizedBox(width: 8),
+                              _MetaBadge(
+                                icon: Icons.calendar_month_outlined,
+                                text: '${book.yearlyYear}',
+                              ),
+                            ],
                             if (book.members.isNotEmpty) ...[
                               const SizedBox(width: 8),
                               _MetaBadge(

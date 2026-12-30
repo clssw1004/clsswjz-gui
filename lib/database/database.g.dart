@@ -656,6 +656,30 @@ class $AccountBookTableTable extends AccountBookTable
       defaultConstraints:
           GeneratedColumn.constraintIsAlways('CHECK ("is_removed" IN (0, 1))'),
       defaultValue: const Constant(false));
+  static const VerificationMeta _bookTypeMeta =
+      const VerificationMeta('bookType');
+  @override
+  late final GeneratedColumn<String> bookType = GeneratedColumn<String>(
+      'book_type', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _yearlyYearMeta =
+      const VerificationMeta('yearlyYear');
+  @override
+  late final GeneratedColumn<int> yearlyYear = GeneratedColumn<int>(
+      'yearly_year', aliasedName, true,
+      type: DriftSqlType.int, requiredDuringInsert: false);
+  static const VerificationMeta _openingCashBalanceMeta =
+      const VerificationMeta('openingCashBalance');
+  @override
+  late final GeneratedColumn<double> openingCashBalance =
+      GeneratedColumn<double>('opening_cash_balance', aliasedName, true,
+          type: DriftSqlType.double, requiredDuringInsert: false);
+  static const VerificationMeta _closingCashBalanceMeta =
+      const VerificationMeta('closingCashBalance');
+  @override
+  late final GeneratedColumn<double> closingCashBalance =
+      GeneratedColumn<double>('closing_cash_balance', aliasedName, true,
+          type: DriftSqlType.double, requiredDuringInsert: false);
   @override
   List<GeneratedColumn> get $columns => [
         createdBy,
@@ -668,7 +692,11 @@ class $AccountBookTableTable extends AccountBookTable
         currencySymbol,
         defaultFundId,
         icon,
-        isRemoved
+        isRemoved,
+        bookType,
+        yearlyYear,
+        openingCashBalance,
+        closingCashBalance
       ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -741,6 +769,28 @@ class $AccountBookTableTable extends AccountBookTable
       context.handle(_isRemovedMeta,
           isRemoved.isAcceptableOrUnknown(data['is_removed']!, _isRemovedMeta));
     }
+    if (data.containsKey('book_type')) {
+      context.handle(_bookTypeMeta,
+          bookType.isAcceptableOrUnknown(data['book_type']!, _bookTypeMeta));
+    }
+    if (data.containsKey('yearly_year')) {
+      context.handle(
+          _yearlyYearMeta,
+          yearlyYear.isAcceptableOrUnknown(
+              data['yearly_year']!, _yearlyYearMeta));
+    }
+    if (data.containsKey('opening_cash_balance')) {
+      context.handle(
+          _openingCashBalanceMeta,
+          openingCashBalance.isAcceptableOrUnknown(
+              data['opening_cash_balance']!, _openingCashBalanceMeta));
+    }
+    if (data.containsKey('closing_cash_balance')) {
+      context.handle(
+          _closingCashBalanceMeta,
+          closingCashBalance.isAcceptableOrUnknown(
+              data['closing_cash_balance']!, _closingCashBalanceMeta));
+    }
     return context;
   }
 
@@ -772,6 +822,14 @@ class $AccountBookTableTable extends AccountBookTable
           .read(DriftSqlType.string, data['${effectivePrefix}icon']),
       isRemoved: attachedDatabase.typeMapping
           .read(DriftSqlType.bool, data['${effectivePrefix}is_removed'])!,
+      bookType: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}book_type']),
+      yearlyYear: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}yearly_year']),
+      openingCashBalance: attachedDatabase.typeMapping.read(
+          DriftSqlType.double, data['${effectivePrefix}opening_cash_balance']),
+      closingCashBalance: attachedDatabase.typeMapping.read(
+          DriftSqlType.double, data['${effectivePrefix}closing_cash_balance']),
     );
   }
 
@@ -797,6 +855,18 @@ class AccountBook extends DataClass implements Insertable<AccountBook> {
 
   /// 本地私有标记：账本被移出后暂停同步+隐藏（不删除本地数据）。不同步。
   final bool isRemoved;
+
+  /// 账本类型：NORMAL / YEARLY；null 表示历史账本尚未设置（仅可设置一次）
+  final String? bookType;
+
+  /// 年度账本的自然年度（如 2026），仅 YEARLY 使用
+  final int? yearlyYear;
+
+  /// 起始现金净值，仅 YEARLY 使用（可为负）
+  final double? openingCashBalance;
+
+  /// 结束现金净值，仅 YEARLY 使用（可为负）
+  final double? closingCashBalance;
   const AccountBook(
       {required this.createdBy,
       required this.updatedBy,
@@ -808,7 +878,11 @@ class AccountBook extends DataClass implements Insertable<AccountBook> {
       required this.currencySymbol,
       this.defaultFundId,
       this.icon,
-      required this.isRemoved});
+      required this.isRemoved,
+      this.bookType,
+      this.yearlyYear,
+      this.openingCashBalance,
+      this.closingCashBalance});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -829,6 +903,18 @@ class AccountBook extends DataClass implements Insertable<AccountBook> {
       map['icon'] = Variable<String>(icon);
     }
     map['is_removed'] = Variable<bool>(isRemoved);
+    if (!nullToAbsent || bookType != null) {
+      map['book_type'] = Variable<String>(bookType);
+    }
+    if (!nullToAbsent || yearlyYear != null) {
+      map['yearly_year'] = Variable<int>(yearlyYear);
+    }
+    if (!nullToAbsent || openingCashBalance != null) {
+      map['opening_cash_balance'] = Variable<double>(openingCashBalance);
+    }
+    if (!nullToAbsent || closingCashBalance != null) {
+      map['closing_cash_balance'] = Variable<double>(closingCashBalance);
+    }
     return map;
   }
 
@@ -849,6 +935,18 @@ class AccountBook extends DataClass implements Insertable<AccountBook> {
           : Value(defaultFundId),
       icon: icon == null && nullToAbsent ? const Value.absent() : Value(icon),
       isRemoved: Value(isRemoved),
+      bookType: bookType == null && nullToAbsent
+          ? const Value.absent()
+          : Value(bookType),
+      yearlyYear: yearlyYear == null && nullToAbsent
+          ? const Value.absent()
+          : Value(yearlyYear),
+      openingCashBalance: openingCashBalance == null && nullToAbsent
+          ? const Value.absent()
+          : Value(openingCashBalance),
+      closingCashBalance: closingCashBalance == null && nullToAbsent
+          ? const Value.absent()
+          : Value(closingCashBalance),
     );
   }
 
@@ -867,6 +965,12 @@ class AccountBook extends DataClass implements Insertable<AccountBook> {
       defaultFundId: serializer.fromJson<String?>(json['defaultFundId']),
       icon: serializer.fromJson<String?>(json['icon']),
       isRemoved: serializer.fromJson<bool>(json['isRemoved']),
+      bookType: serializer.fromJson<String?>(json['bookType']),
+      yearlyYear: serializer.fromJson<int?>(json['yearlyYear']),
+      openingCashBalance:
+          serializer.fromJson<double?>(json['openingCashBalance']),
+      closingCashBalance:
+          serializer.fromJson<double?>(json['closingCashBalance']),
     );
   }
   @override
@@ -884,6 +988,10 @@ class AccountBook extends DataClass implements Insertable<AccountBook> {
       'defaultFundId': serializer.toJson<String?>(defaultFundId),
       'icon': serializer.toJson<String?>(icon),
       'isRemoved': serializer.toJson<bool>(isRemoved),
+      'bookType': serializer.toJson<String?>(bookType),
+      'yearlyYear': serializer.toJson<int?>(yearlyYear),
+      'openingCashBalance': serializer.toJson<double?>(openingCashBalance),
+      'closingCashBalance': serializer.toJson<double?>(closingCashBalance),
     };
   }
 
@@ -898,7 +1006,11 @@ class AccountBook extends DataClass implements Insertable<AccountBook> {
           String? currencySymbol,
           Value<String?> defaultFundId = const Value.absent(),
           Value<String?> icon = const Value.absent(),
-          bool? isRemoved}) =>
+          bool? isRemoved,
+          Value<String?> bookType = const Value.absent(),
+          Value<int?> yearlyYear = const Value.absent(),
+          Value<double?> openingCashBalance = const Value.absent(),
+          Value<double?> closingCashBalance = const Value.absent()}) =>
       AccountBook(
         createdBy: createdBy ?? this.createdBy,
         updatedBy: updatedBy ?? this.updatedBy,
@@ -912,6 +1024,14 @@ class AccountBook extends DataClass implements Insertable<AccountBook> {
             defaultFundId.present ? defaultFundId.value : this.defaultFundId,
         icon: icon.present ? icon.value : this.icon,
         isRemoved: isRemoved ?? this.isRemoved,
+        bookType: bookType.present ? bookType.value : this.bookType,
+        yearlyYear: yearlyYear.present ? yearlyYear.value : this.yearlyYear,
+        openingCashBalance: openingCashBalance.present
+            ? openingCashBalance.value
+            : this.openingCashBalance,
+        closingCashBalance: closingCashBalance.present
+            ? closingCashBalance.value
+            : this.closingCashBalance,
       );
   AccountBook copyWithCompanion(AccountBookTableCompanion data) {
     return AccountBook(
@@ -931,6 +1051,15 @@ class AccountBook extends DataClass implements Insertable<AccountBook> {
           : this.defaultFundId,
       icon: data.icon.present ? data.icon.value : this.icon,
       isRemoved: data.isRemoved.present ? data.isRemoved.value : this.isRemoved,
+      bookType: data.bookType.present ? data.bookType.value : this.bookType,
+      yearlyYear:
+          data.yearlyYear.present ? data.yearlyYear.value : this.yearlyYear,
+      openingCashBalance: data.openingCashBalance.present
+          ? data.openingCashBalance.value
+          : this.openingCashBalance,
+      closingCashBalance: data.closingCashBalance.present
+          ? data.closingCashBalance.value
+          : this.closingCashBalance,
     );
   }
 
@@ -947,14 +1076,32 @@ class AccountBook extends DataClass implements Insertable<AccountBook> {
           ..write('currencySymbol: $currencySymbol, ')
           ..write('defaultFundId: $defaultFundId, ')
           ..write('icon: $icon, ')
-          ..write('isRemoved: $isRemoved')
+          ..write('isRemoved: $isRemoved, ')
+          ..write('bookType: $bookType, ')
+          ..write('yearlyYear: $yearlyYear, ')
+          ..write('openingCashBalance: $openingCashBalance, ')
+          ..write('closingCashBalance: $closingCashBalance')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(createdBy, updatedBy, createdAt, updatedAt,
-      id, name, description, currencySymbol, defaultFundId, icon, isRemoved);
+  int get hashCode => Object.hash(
+      createdBy,
+      updatedBy,
+      createdAt,
+      updatedAt,
+      id,
+      name,
+      description,
+      currencySymbol,
+      defaultFundId,
+      icon,
+      isRemoved,
+      bookType,
+      yearlyYear,
+      openingCashBalance,
+      closingCashBalance);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -969,7 +1116,11 @@ class AccountBook extends DataClass implements Insertable<AccountBook> {
           other.currencySymbol == this.currencySymbol &&
           other.defaultFundId == this.defaultFundId &&
           other.icon == this.icon &&
-          other.isRemoved == this.isRemoved);
+          other.isRemoved == this.isRemoved &&
+          other.bookType == this.bookType &&
+          other.yearlyYear == this.yearlyYear &&
+          other.openingCashBalance == this.openingCashBalance &&
+          other.closingCashBalance == this.closingCashBalance);
 }
 
 class AccountBookTableCompanion extends UpdateCompanion<AccountBook> {
@@ -984,6 +1135,10 @@ class AccountBookTableCompanion extends UpdateCompanion<AccountBook> {
   final Value<String?> defaultFundId;
   final Value<String?> icon;
   final Value<bool> isRemoved;
+  final Value<String?> bookType;
+  final Value<int?> yearlyYear;
+  final Value<double?> openingCashBalance;
+  final Value<double?> closingCashBalance;
   final Value<int> rowid;
   const AccountBookTableCompanion({
     this.createdBy = const Value.absent(),
@@ -997,6 +1152,10 @@ class AccountBookTableCompanion extends UpdateCompanion<AccountBook> {
     this.defaultFundId = const Value.absent(),
     this.icon = const Value.absent(),
     this.isRemoved = const Value.absent(),
+    this.bookType = const Value.absent(),
+    this.yearlyYear = const Value.absent(),
+    this.openingCashBalance = const Value.absent(),
+    this.closingCashBalance = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   AccountBookTableCompanion.insert({
@@ -1011,6 +1170,10 @@ class AccountBookTableCompanion extends UpdateCompanion<AccountBook> {
     this.defaultFundId = const Value.absent(),
     this.icon = const Value.absent(),
     this.isRemoved = const Value.absent(),
+    this.bookType = const Value.absent(),
+    this.yearlyYear = const Value.absent(),
+    this.openingCashBalance = const Value.absent(),
+    this.closingCashBalance = const Value.absent(),
     this.rowid = const Value.absent(),
   })  : createdBy = Value(createdBy),
         updatedBy = Value(updatedBy),
@@ -1030,6 +1193,10 @@ class AccountBookTableCompanion extends UpdateCompanion<AccountBook> {
     Expression<String>? defaultFundId,
     Expression<String>? icon,
     Expression<bool>? isRemoved,
+    Expression<String>? bookType,
+    Expression<int>? yearlyYear,
+    Expression<double>? openingCashBalance,
+    Expression<double>? closingCashBalance,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1044,6 +1211,12 @@ class AccountBookTableCompanion extends UpdateCompanion<AccountBook> {
       if (defaultFundId != null) 'default_fund_id': defaultFundId,
       if (icon != null) 'icon': icon,
       if (isRemoved != null) 'is_removed': isRemoved,
+      if (bookType != null) 'book_type': bookType,
+      if (yearlyYear != null) 'yearly_year': yearlyYear,
+      if (openingCashBalance != null)
+        'opening_cash_balance': openingCashBalance,
+      if (closingCashBalance != null)
+        'closing_cash_balance': closingCashBalance,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1060,6 +1233,10 @@ class AccountBookTableCompanion extends UpdateCompanion<AccountBook> {
       Value<String?>? defaultFundId,
       Value<String?>? icon,
       Value<bool>? isRemoved,
+      Value<String?>? bookType,
+      Value<int?>? yearlyYear,
+      Value<double?>? openingCashBalance,
+      Value<double?>? closingCashBalance,
       Value<int>? rowid}) {
     return AccountBookTableCompanion(
       createdBy: createdBy ?? this.createdBy,
@@ -1073,6 +1250,10 @@ class AccountBookTableCompanion extends UpdateCompanion<AccountBook> {
       defaultFundId: defaultFundId ?? this.defaultFundId,
       icon: icon ?? this.icon,
       isRemoved: isRemoved ?? this.isRemoved,
+      bookType: bookType ?? this.bookType,
+      yearlyYear: yearlyYear ?? this.yearlyYear,
+      openingCashBalance: openingCashBalance ?? this.openingCashBalance,
+      closingCashBalance: closingCashBalance ?? this.closingCashBalance,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1113,6 +1294,18 @@ class AccountBookTableCompanion extends UpdateCompanion<AccountBook> {
     if (isRemoved.present) {
       map['is_removed'] = Variable<bool>(isRemoved.value);
     }
+    if (bookType.present) {
+      map['book_type'] = Variable<String>(bookType.value);
+    }
+    if (yearlyYear.present) {
+      map['yearly_year'] = Variable<int>(yearlyYear.value);
+    }
+    if (openingCashBalance.present) {
+      map['opening_cash_balance'] = Variable<double>(openingCashBalance.value);
+    }
+    if (closingCashBalance.present) {
+      map['closing_cash_balance'] = Variable<double>(closingCashBalance.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1133,6 +1326,10 @@ class AccountBookTableCompanion extends UpdateCompanion<AccountBook> {
           ..write('defaultFundId: $defaultFundId, ')
           ..write('icon: $icon, ')
           ..write('isRemoved: $isRemoved, ')
+          ..write('bookType: $bookType, ')
+          ..write('yearlyYear: $yearlyYear, ')
+          ..write('openingCashBalance: $openingCashBalance, ')
+          ..write('closingCashBalance: $closingCashBalance, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -1242,6 +1439,16 @@ class $AccountItemTableTable extends AccountItemTable
   late final GeneratedColumn<String> sourceId = GeneratedColumn<String>(
       'source_id', aliasedName, true,
       type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _excludeFromStatsMeta =
+      const VerificationMeta('excludeFromStats');
+  @override
+  late final GeneratedColumn<bool> excludeFromStats = GeneratedColumn<bool>(
+      'exclude_from_stats', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'CHECK ("exclude_from_stats" IN (0, 1))'),
+      defaultValue: const Constant(false));
   @override
   List<GeneratedColumn> get $columns => [
         accountBookId,
@@ -1260,7 +1467,8 @@ class $AccountItemTableTable extends AccountItemTable
         tagCode,
         projectCode,
         source,
-        sourceId
+        sourceId,
+        excludeFromStats
       ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1367,6 +1575,12 @@ class $AccountItemTableTable extends AccountItemTable
       context.handle(_sourceIdMeta,
           sourceId.isAcceptableOrUnknown(data['source_id']!, _sourceIdMeta));
     }
+    if (data.containsKey('exclude_from_stats')) {
+      context.handle(
+          _excludeFromStatsMeta,
+          excludeFromStats.isAcceptableOrUnknown(
+              data['exclude_from_stats']!, _excludeFromStatsMeta));
+    }
     return context;
   }
 
@@ -1410,6 +1624,8 @@ class $AccountItemTableTable extends AccountItemTable
           .read(DriftSqlType.string, data['${effectivePrefix}source']),
       sourceId: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}source_id']),
+      excludeFromStats: attachedDatabase.typeMapping.read(
+          DriftSqlType.bool, data['${effectivePrefix}exclude_from_stats'])!,
     );
   }
 
@@ -1441,6 +1657,9 @@ class AccountItem extends DataClass implements Insertable<AccountItem> {
 
   /// 账目来源ID
   final String? sourceId;
+
+  /// 不计入收支标识：true 时不计入任何收支统计与实时现金净值
+  final bool excludeFromStats;
   const AccountItem(
       {required this.accountBookId,
       required this.createdBy,
@@ -1458,7 +1677,8 @@ class AccountItem extends DataClass implements Insertable<AccountItem> {
       this.tagCode,
       this.projectCode,
       this.source,
-      this.sourceId});
+      this.sourceId,
+      required this.excludeFromStats});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -1495,6 +1715,7 @@ class AccountItem extends DataClass implements Insertable<AccountItem> {
     if (!nullToAbsent || sourceId != null) {
       map['source_id'] = Variable<String>(sourceId);
     }
+    map['exclude_from_stats'] = Variable<bool>(excludeFromStats);
     return map;
   }
 
@@ -1531,6 +1752,7 @@ class AccountItem extends DataClass implements Insertable<AccountItem> {
       sourceId: sourceId == null && nullToAbsent
           ? const Value.absent()
           : Value(sourceId),
+      excludeFromStats: Value(excludeFromStats),
     );
   }
 
@@ -1555,6 +1777,7 @@ class AccountItem extends DataClass implements Insertable<AccountItem> {
       projectCode: serializer.fromJson<String?>(json['projectCode']),
       source: serializer.fromJson<String?>(json['source']),
       sourceId: serializer.fromJson<String?>(json['sourceId']),
+      excludeFromStats: serializer.fromJson<bool>(json['excludeFromStats']),
     );
   }
   @override
@@ -1578,6 +1801,7 @@ class AccountItem extends DataClass implements Insertable<AccountItem> {
       'projectCode': serializer.toJson<String?>(projectCode),
       'source': serializer.toJson<String?>(source),
       'sourceId': serializer.toJson<String?>(sourceId),
+      'excludeFromStats': serializer.toJson<bool>(excludeFromStats),
     };
   }
 
@@ -1598,7 +1822,8 @@ class AccountItem extends DataClass implements Insertable<AccountItem> {
           Value<String?> tagCode = const Value.absent(),
           Value<String?> projectCode = const Value.absent(),
           Value<String?> source = const Value.absent(),
-          Value<String?> sourceId = const Value.absent()}) =>
+          Value<String?> sourceId = const Value.absent(),
+          bool? excludeFromStats}) =>
       AccountItem(
         accountBookId: accountBookId ?? this.accountBookId,
         createdBy: createdBy ?? this.createdBy,
@@ -1618,6 +1843,7 @@ class AccountItem extends DataClass implements Insertable<AccountItem> {
         projectCode: projectCode.present ? projectCode.value : this.projectCode,
         source: source.present ? source.value : this.source,
         sourceId: sourceId.present ? sourceId.value : this.sourceId,
+        excludeFromStats: excludeFromStats ?? this.excludeFromStats,
       );
   AccountItem copyWithCompanion(AccountItemTableCompanion data) {
     return AccountItem(
@@ -1645,6 +1871,9 @@ class AccountItem extends DataClass implements Insertable<AccountItem> {
           data.projectCode.present ? data.projectCode.value : this.projectCode,
       source: data.source.present ? data.source.value : this.source,
       sourceId: data.sourceId.present ? data.sourceId.value : this.sourceId,
+      excludeFromStats: data.excludeFromStats.present
+          ? data.excludeFromStats.value
+          : this.excludeFromStats,
     );
   }
 
@@ -1667,7 +1896,8 @@ class AccountItem extends DataClass implements Insertable<AccountItem> {
           ..write('tagCode: $tagCode, ')
           ..write('projectCode: $projectCode, ')
           ..write('source: $source, ')
-          ..write('sourceId: $sourceId')
+          ..write('sourceId: $sourceId, ')
+          ..write('excludeFromStats: $excludeFromStats')
           ..write(')'))
         .toString();
   }
@@ -1690,7 +1920,8 @@ class AccountItem extends DataClass implements Insertable<AccountItem> {
       tagCode,
       projectCode,
       source,
-      sourceId);
+      sourceId,
+      excludeFromStats);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1711,7 +1942,8 @@ class AccountItem extends DataClass implements Insertable<AccountItem> {
           other.tagCode == this.tagCode &&
           other.projectCode == this.projectCode &&
           other.source == this.source &&
-          other.sourceId == this.sourceId);
+          other.sourceId == this.sourceId &&
+          other.excludeFromStats == this.excludeFromStats);
 }
 
 class AccountItemTableCompanion extends UpdateCompanion<AccountItem> {
@@ -1732,6 +1964,7 @@ class AccountItemTableCompanion extends UpdateCompanion<AccountItem> {
   final Value<String?> projectCode;
   final Value<String?> source;
   final Value<String?> sourceId;
+  final Value<bool> excludeFromStats;
   final Value<int> rowid;
   const AccountItemTableCompanion({
     this.accountBookId = const Value.absent(),
@@ -1751,6 +1984,7 @@ class AccountItemTableCompanion extends UpdateCompanion<AccountItem> {
     this.projectCode = const Value.absent(),
     this.source = const Value.absent(),
     this.sourceId = const Value.absent(),
+    this.excludeFromStats = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   AccountItemTableCompanion.insert({
@@ -1771,6 +2005,7 @@ class AccountItemTableCompanion extends UpdateCompanion<AccountItem> {
     this.projectCode = const Value.absent(),
     this.source = const Value.absent(),
     this.sourceId = const Value.absent(),
+    this.excludeFromStats = const Value.absent(),
     this.rowid = const Value.absent(),
   })  : accountBookId = Value(accountBookId),
         createdBy = Value(createdBy),
@@ -1799,6 +2034,7 @@ class AccountItemTableCompanion extends UpdateCompanion<AccountItem> {
     Expression<String>? projectCode,
     Expression<String>? source,
     Expression<String>? sourceId,
+    Expression<bool>? excludeFromStats,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1819,6 +2055,7 @@ class AccountItemTableCompanion extends UpdateCompanion<AccountItem> {
       if (projectCode != null) 'project_code': projectCode,
       if (source != null) 'source': source,
       if (sourceId != null) 'source_id': sourceId,
+      if (excludeFromStats != null) 'exclude_from_stats': excludeFromStats,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1841,6 +2078,7 @@ class AccountItemTableCompanion extends UpdateCompanion<AccountItem> {
       Value<String?>? projectCode,
       Value<String?>? source,
       Value<String?>? sourceId,
+      Value<bool>? excludeFromStats,
       Value<int>? rowid}) {
     return AccountItemTableCompanion(
       accountBookId: accountBookId ?? this.accountBookId,
@@ -1860,6 +2098,7 @@ class AccountItemTableCompanion extends UpdateCompanion<AccountItem> {
       projectCode: projectCode ?? this.projectCode,
       source: source ?? this.source,
       sourceId: sourceId ?? this.sourceId,
+      excludeFromStats: excludeFromStats ?? this.excludeFromStats,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1918,6 +2157,9 @@ class AccountItemTableCompanion extends UpdateCompanion<AccountItem> {
     if (sourceId.present) {
       map['source_id'] = Variable<String>(sourceId.value);
     }
+    if (excludeFromStats.present) {
+      map['exclude_from_stats'] = Variable<bool>(excludeFromStats.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1944,6 +2186,7 @@ class AccountItemTableCompanion extends UpdateCompanion<AccountItem> {
           ..write('projectCode: $projectCode, ')
           ..write('source: $source, ')
           ..write('sourceId: $sourceId, ')
+          ..write('excludeFromStats: $excludeFromStats, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -15201,6 +15444,10 @@ typedef $$AccountBookTableTableCreateCompanionBuilder
   Value<String?> defaultFundId,
   Value<String?> icon,
   Value<bool> isRemoved,
+  Value<String?> bookType,
+  Value<int?> yearlyYear,
+  Value<double?> openingCashBalance,
+  Value<double?> closingCashBalance,
   Value<int> rowid,
 });
 typedef $$AccountBookTableTableUpdateCompanionBuilder
@@ -15216,6 +15463,10 @@ typedef $$AccountBookTableTableUpdateCompanionBuilder
   Value<String?> defaultFundId,
   Value<String?> icon,
   Value<bool> isRemoved,
+  Value<String?> bookType,
+  Value<int?> yearlyYear,
+  Value<double?> openingCashBalance,
+  Value<double?> closingCashBalance,
   Value<int> rowid,
 });
 
@@ -15261,6 +15512,20 @@ class $$AccountBookTableTableFilterComposer
 
   ColumnFilters<bool> get isRemoved => $composableBuilder(
       column: $table.isRemoved, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get bookType => $composableBuilder(
+      column: $table.bookType, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get yearlyYear => $composableBuilder(
+      column: $table.yearlyYear, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<double> get openingCashBalance => $composableBuilder(
+      column: $table.openingCashBalance,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<double> get closingCashBalance => $composableBuilder(
+      column: $table.closingCashBalance,
+      builder: (column) => ColumnFilters(column));
 }
 
 class $$AccountBookTableTableOrderingComposer
@@ -15306,6 +15571,20 @@ class $$AccountBookTableTableOrderingComposer
 
   ColumnOrderings<bool> get isRemoved => $composableBuilder(
       column: $table.isRemoved, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get bookType => $composableBuilder(
+      column: $table.bookType, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get yearlyYear => $composableBuilder(
+      column: $table.yearlyYear, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<double> get openingCashBalance => $composableBuilder(
+      column: $table.openingCashBalance,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<double> get closingCashBalance => $composableBuilder(
+      column: $table.closingCashBalance,
+      builder: (column) => ColumnOrderings(column));
 }
 
 class $$AccountBookTableTableAnnotationComposer
@@ -15349,6 +15628,18 @@ class $$AccountBookTableTableAnnotationComposer
 
   GeneratedColumn<bool> get isRemoved =>
       $composableBuilder(column: $table.isRemoved, builder: (column) => column);
+
+  GeneratedColumn<String> get bookType =>
+      $composableBuilder(column: $table.bookType, builder: (column) => column);
+
+  GeneratedColumn<int> get yearlyYear => $composableBuilder(
+      column: $table.yearlyYear, builder: (column) => column);
+
+  GeneratedColumn<double> get openingCashBalance => $composableBuilder(
+      column: $table.openingCashBalance, builder: (column) => column);
+
+  GeneratedColumn<double> get closingCashBalance => $composableBuilder(
+      column: $table.closingCashBalance, builder: (column) => column);
 }
 
 class $$AccountBookTableTableTableManager extends RootTableManager<
@@ -15389,6 +15680,10 @@ class $$AccountBookTableTableTableManager extends RootTableManager<
             Value<String?> defaultFundId = const Value.absent(),
             Value<String?> icon = const Value.absent(),
             Value<bool> isRemoved = const Value.absent(),
+            Value<String?> bookType = const Value.absent(),
+            Value<int?> yearlyYear = const Value.absent(),
+            Value<double?> openingCashBalance = const Value.absent(),
+            Value<double?> closingCashBalance = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               AccountBookTableCompanion(
@@ -15403,6 +15698,10 @@ class $$AccountBookTableTableTableManager extends RootTableManager<
             defaultFundId: defaultFundId,
             icon: icon,
             isRemoved: isRemoved,
+            bookType: bookType,
+            yearlyYear: yearlyYear,
+            openingCashBalance: openingCashBalance,
+            closingCashBalance: closingCashBalance,
             rowid: rowid,
           ),
           createCompanionCallback: ({
@@ -15417,6 +15716,10 @@ class $$AccountBookTableTableTableManager extends RootTableManager<
             Value<String?> defaultFundId = const Value.absent(),
             Value<String?> icon = const Value.absent(),
             Value<bool> isRemoved = const Value.absent(),
+            Value<String?> bookType = const Value.absent(),
+            Value<int?> yearlyYear = const Value.absent(),
+            Value<double?> openingCashBalance = const Value.absent(),
+            Value<double?> closingCashBalance = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               AccountBookTableCompanion.insert(
@@ -15431,6 +15734,10 @@ class $$AccountBookTableTableTableManager extends RootTableManager<
             defaultFundId: defaultFundId,
             icon: icon,
             isRemoved: isRemoved,
+            bookType: bookType,
+            yearlyYear: yearlyYear,
+            openingCashBalance: openingCashBalance,
+            closingCashBalance: closingCashBalance,
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
@@ -15474,6 +15781,7 @@ typedef $$AccountItemTableTableCreateCompanionBuilder
   Value<String?> projectCode,
   Value<String?> source,
   Value<String?> sourceId,
+  Value<bool> excludeFromStats,
   Value<int> rowid,
 });
 typedef $$AccountItemTableTableUpdateCompanionBuilder
@@ -15495,6 +15803,7 @@ typedef $$AccountItemTableTableUpdateCompanionBuilder
   Value<String?> projectCode,
   Value<String?> source,
   Value<String?> sourceId,
+  Value<bool> excludeFromStats,
   Value<int> rowid,
 });
 
@@ -15557,6 +15866,10 @@ class $$AccountItemTableTableFilterComposer
 
   ColumnFilters<String> get sourceId => $composableBuilder(
       column: $table.sourceId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get excludeFromStats => $composableBuilder(
+      column: $table.excludeFromStats,
+      builder: (column) => ColumnFilters(column));
 }
 
 class $$AccountItemTableTableOrderingComposer
@@ -15620,6 +15933,10 @@ class $$AccountItemTableTableOrderingComposer
 
   ColumnOrderings<String> get sourceId => $composableBuilder(
       column: $table.sourceId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get excludeFromStats => $composableBuilder(
+      column: $table.excludeFromStats,
+      builder: (column) => ColumnOrderings(column));
 }
 
 class $$AccountItemTableTableAnnotationComposer
@@ -15681,6 +15998,9 @@ class $$AccountItemTableTableAnnotationComposer
 
   GeneratedColumn<String> get sourceId =>
       $composableBuilder(column: $table.sourceId, builder: (column) => column);
+
+  GeneratedColumn<bool> get excludeFromStats => $composableBuilder(
+      column: $table.excludeFromStats, builder: (column) => column);
 }
 
 class $$AccountItemTableTableTableManager extends RootTableManager<
@@ -15727,6 +16047,7 @@ class $$AccountItemTableTableTableManager extends RootTableManager<
             Value<String?> projectCode = const Value.absent(),
             Value<String?> source = const Value.absent(),
             Value<String?> sourceId = const Value.absent(),
+            Value<bool> excludeFromStats = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               AccountItemTableCompanion(
@@ -15747,6 +16068,7 @@ class $$AccountItemTableTableTableManager extends RootTableManager<
             projectCode: projectCode,
             source: source,
             sourceId: sourceId,
+            excludeFromStats: excludeFromStats,
             rowid: rowid,
           ),
           createCompanionCallback: ({
@@ -15767,6 +16089,7 @@ class $$AccountItemTableTableTableManager extends RootTableManager<
             Value<String?> projectCode = const Value.absent(),
             Value<String?> source = const Value.absent(),
             Value<String?> sourceId = const Value.absent(),
+            Value<bool> excludeFromStats = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               AccountItemTableCompanion.insert(
@@ -15787,6 +16110,7 @@ class $$AccountItemTableTableTableManager extends RootTableManager<
             projectCode: projectCode,
             source: source,
             sourceId: sourceId,
+            excludeFromStats: excludeFromStats,
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0

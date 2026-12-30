@@ -4,6 +4,7 @@ import '../../constants/account_book_icons.dart';
 import '../../drivers/driver_factory.dart';
 import '../../manager/app_config_manager.dart';
 import '../../manager/l10n_manager.dart';
+import '../../manager/service_manager.dart';
 import '../../models/common.dart';
 import '../../models/vo/user_book_vo.dart';
 import '../../models/vo/user_fund_vo.dart';
@@ -11,8 +12,10 @@ import '../../utils/toast_util.dart';
 import '../../widgets/common/common_app_bar.dart';
 import '../../widgets/common/common_card_container.dart';
 import '../../widgets/common/common_dialog.dart';
+import '../../widgets/common/common_segmented_button.dart';
 import '../../widgets/common/common_select_form_field.dart';
 import '../../widgets/common/user_avatar.dart';
+import '../../enums/book_type.dart';
 import '../../enums/currency_symbol.dart';
 import '../../widgets/common/common_icon_picker.dart';
 import '../../widgets/common/common_user_picker.dart';
@@ -46,7 +49,29 @@ class _BookFormPageState extends State<BookFormPage> {
   final Map<String, AttachmentVO?> _memberAvatars = {};
   bool _saving = false;
 
+  BookType _bookType = BookType.normal;
+  final _yearController = TextEditingController();
+  final _openingController = TextEditingController();
+  final _closingController = TextEditingController();
+  double? _currentCashBalance;
+
   bool get isCreateMode => widget.book == null;
+
+  /// 当前规则：创建时可选；历史未设置账本编辑时可设置一次
+  bool get _canEditType => isCreateMode || widget.book!.bookType == null;
+
+  double? _parseAmount(String text) {
+    final t = text.trim();
+    if (t.isEmpty) return null;
+    return double.tryParse(t);
+  }
+
+  Future<void> _loadCashBalance() async {
+    if (isCreateMode || _bookType != BookType.yearly) return;
+    final value = await ServiceManager.accountBookService
+        .getCurrentCashBalance(widget.book!.id);
+    if (mounted) setState(() => _currentCashBalance = value);
+  }
 
   final List<bool> _sectionVisible = [false, false, false];
 
@@ -60,10 +85,19 @@ class _BookFormPageState extends State<BookFormPage> {
       _currencySymbol = widget.book!.currencySymbol;
       _defaultFundId = widget.book!.defaultFundId;
       _members = List.from(widget.book!.members);
+      _bookType = widget.book!.bookType ?? BookType.normal;
+      _yearController.text =
+          (widget.book!.yearlyYear ?? DateTime.now().year).toString();
+      _openingController.text =
+          widget.book!.openingCashBalance?.toString() ?? '';
+      _closingController.text =
+          widget.book!.closingCashBalance?.toString() ?? '';
     } else {
       _members = [];
+      _yearController.text = DateTime.now().year.toString();
     }
     _loadFunds();
+    _loadCashBalance();
     if (!isCreateMode) _loadMemberAvatars(_members);
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -89,10 +123,14 @@ class _BookFormPageState extends State<BookFormPage> {
     _nameController.dispose();
     _descriptionController.dispose();
     _listScrollController.dispose();
+    _yearController.dispose();
+    _openingController.dispose();
+    _closingController.dispose();
     super.dispose();
   }
 
   Future<OperateResult<void>> create() async {
+    final isYearly = _bookType == BookType.yearly;
     return await DriverFactory.driver.createBook(
       AppConfigManager.instance.userId,
       name: _nameController.text,
@@ -101,10 +139,17 @@ class _BookFormPageState extends State<BookFormPage> {
       icon: _icon,
       members: _members,
       defaultFundId: _defaultFundId,
+      bookType: _bookType.code,
+      yearlyYear: isYearly ? int.tryParse(_yearController.text.trim()) : null,
+      openingCashBalance:
+          isYearly ? _parseAmount(_openingController.text) : null,
+      closingCashBalance:
+          isYearly ? _parseAmount(_closingController.text) : null,
     );
   }
 
   Future<OperateResult<void>> update() async {
+    final isYearly = _bookType == BookType.yearly;
     return await DriverFactory.driver.updateBook(
       AppConfigManager.instance.userId,
       widget.book!.id,
@@ -114,6 +159,14 @@ class _BookFormPageState extends State<BookFormPage> {
       description: _descriptionController.text,
       members: _members,
       defaultFundId: _defaultFundId,
+      bookType: _canEditType ? _bookType.code : null,
+      yearlyYear: _canEditType && isYearly
+          ? int.tryParse(_yearController.text.trim())
+          : null,
+      openingCashBalance:
+          isYearly ? _parseAmount(_openingController.text) : null,
+      closingCashBalance:
+          isYearly ? _parseAmount(_closingController.text) : null,
     );
   }
 
@@ -362,6 +415,137 @@ class _BookFormPageState extends State<BookFormPage> {
     if (result != null) {
       setState(() => _currencySymbol = result);
     }
+  }
+
+  // ── 账本类型 / 年度 / 现金净值 ──
+
+  Widget _buildBookTypeSection(ThemeData theme, ColorScheme colorScheme) {
+    final l10n = L10nManager.l10n;
+    final isYearly = _bookType == BookType.yearly;
+
+    return CommonCardContainer(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.category_outlined,
+                  size: 18, color: colorScheme.primary),
+              const SizedBox(width: 6),
+              Text(
+                l10n.bookType,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (_canEditType) ...[
+            SizedBox(
+              width: double.infinity,
+              child: CommonSegmentedButton<BookType>(
+                segments: [
+                  ButtonSegment(
+                    value: BookType.normal,
+                    label: Text(l10n.normalBook),
+                    icon: const Icon(Icons.book_outlined),
+                  ),
+                  ButtonSegment(
+                    value: BookType.yearly,
+                    label: Text(l10n.yearlyBook),
+                    icon: const Icon(Icons.calendar_month_outlined),
+                  ),
+                ],
+                selected: {_bookType},
+                onSelectionChanged: (selected) {
+                  setState(() => _bookType = selected.first);
+                },
+              ),
+            ),
+            if (!isCreateMode)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  l10n.bookTypeLockedHint,
+                  style: theme.textTheme.bodySmall
+                      ?.copyWith(color: colorScheme.onSurfaceVariant),
+                ),
+              ),
+          ] else
+            Text(
+              isYearly
+                  ? '${l10n.yearlyBook} ${widget.book!.yearlyYear ?? ''}'
+                  : l10n.normalBook,
+              style: theme.textTheme.bodyLarge
+                  ?.copyWith(fontWeight: FontWeight.w600),
+            ),
+          if (isYearly) ...[
+            const SizedBox(height: 16),
+            if (_canEditType)
+              TextFormField(
+                controller: _yearController,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(labelText: l10n.bookYear),
+                validator: (value) {
+                  final year = int.tryParse((value ?? '').trim());
+                  if (year == null || year < 1970 || year > 2100) {
+                    return l10n.bookYear;
+                  }
+                  return null;
+                },
+              ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _openingController,
+              keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true, signed: true),
+              decoration: InputDecoration(
+                labelText: l10n.openingCashBalance,
+                prefixIcon: const Icon(Icons.savings_outlined),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _closingController,
+              keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true, signed: true),
+              decoration: InputDecoration(
+                labelText: l10n.closingCashBalance,
+                prefixIcon: const Icon(Icons.account_balance_wallet_outlined),
+              ),
+            ),
+            if (!isCreateMode) ...[
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Icon(Icons.trending_up_rounded,
+                      size: 18, color: colorScheme.primary),
+                  const SizedBox(width: 6),
+                  Text(
+                    l10n.currentCashBalance,
+                    style: theme.textTheme.bodyMedium
+                        ?.copyWith(color: colorScheme.onSurfaceVariant),
+                  ),
+                  const Spacer(),
+                  Text(
+                    _currentCashBalance == null
+                        ? '--'
+                        : '${_currencySymbol.symbol}${_currentCashBalance!.toStringAsFixed(2)}',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: colorScheme.primary,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ],
+      ),
+    );
   }
 
   // ── 默认资金账户 ──
@@ -621,6 +805,8 @@ class _BookFormPageState extends State<BookFormPage> {
           padding: spacing.formPadding,
           children: [
             _buildAnimatedSection(0, _buildHeroSection(theme, colorScheme)),
+            SizedBox(height: spacing.formGroupSpacing),
+            _buildBookTypeSection(theme, colorScheme),
             SizedBox(height: spacing.formGroupSpacing),
             if (!isCreateMode) ...[
               _buildAnimatedSection(1, _buildFundSection(theme, colorScheme)),

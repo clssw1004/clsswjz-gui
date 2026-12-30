@@ -2154,5 +2154,45 @@
     "activityCheckinEntryDescription": "在「工具」頁面顯示活動打卡入口按鈕",
     "@activityCheckinEntryDescription": {
         "description": "活動打卡入口開關描述"
+    },
+    "bookType": "帳本類型",
+    "@bookType": {
+        "description": "帳本類型標籤"
+    },
+    "normalBook": "普通帳本",
+    "@normalBook": {
+        "description": "普通帳本類型選項"
+    },
+    "yearlyBook": "年度帳本",
+    "@yearlyBook": {
+        "description": "年度帳本類型選項"
+    },
+    "bookYear": "年度",
+    "@bookYear": {
+        "description": "年度帳本的年度欄位標籤"
+    },
+    "bookTypeLockedHint": "儲存後不可修改",
+    "@bookTypeLockedHint": {
+        "description": "設定歷史帳本類型時的提示"
+    },
+    "openingCashBalance": "起始現金淨值",
+    "@openingCashBalance": {
+        "description": "起始現金淨值標籤"
+    },
+    "closingCashBalance": "結束現金淨值",
+    "@closingCashBalance": {
+        "description": "結束現金淨值標籤"
+    },
+    "currentCashBalance": "即時現金淨值",
+    "@currentCashBalance": {
+        "description": "即時現金淨值標籤"
+    },
+    "excludeFromStats": "不計入收支",
+    "@excludeFromStats": {
+        "description": "帳目不計入統計的標籤"
+    },
+    "dateOutsideBookYear": "年度帳本只能記錄該年度內的帳目",
+    "@dateOutsideBookYear": {
+        "description": "帳目日期超出年度帳本範圍時的錯誤提示"
     }
 }
