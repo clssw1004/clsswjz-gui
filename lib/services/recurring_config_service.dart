@@ -2,8 +2,10 @@ import '../database/database.dart';
 import '../drivers/special/log/builder/book_item.builder.dart';
 import '../drivers/special/log/builder/recurring_config.builder.dart';
 import '../enums/account_type.dart';
+import '../enums/book_type.dart';
 import '../manager/app_config_manager.dart';
 import '../manager/dao_manager.dart';
+import '../utils/book_date_guard.dart';
 
 /// 固定收支配置服务
 /// 核心业务逻辑：生成到期记录、跨账本复制、日期计算
@@ -69,6 +71,14 @@ class RecurringConfigService {
       if (targetDate == null) return 'skip';
       // 自动生成(scanFrom==null)只补遗漏，未来的跳过
       if (scanFrom == null && targetDate.compareTo(today) > 0) return 'skip';
+
+      // 年度账本：目标日期超出账本年度则跳过
+      final book = await DaoManager.bookDao.findById(config.accountBookId);
+      if (book != null &&
+          !BookDateGuard.canCreateDate(BookType.fromCode(book.bookType),
+              book.yearlyYear, '$targetDate 08:00:00')) {
+        return 'skip';
+      }
 
       // 4. 生成账目
       final userId = AppConfigManager.instance.userId;

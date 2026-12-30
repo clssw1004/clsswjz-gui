@@ -11,6 +11,7 @@ import '../../constants/constant.dart';
 import '../../constants/default_book_values.constant.dart';
 import '../../database/database.dart';
 import '../../utils/date_util.dart';
+import '../../utils/book_date_guard.dart';
 import '../../enums/account_type.dart';
 import '../../enums/book_type.dart';
 import '../../enums/business_type.dart';
@@ -331,6 +332,13 @@ class LogDataDriver implements BookDataDriver {
       String? sourceId,
       bool excludeFromStats = false,
       List<File>? files}) async {
+    final book = await DaoManager.bookDao.findById(bookId);
+    if (book != null &&
+        !BookDateGuard.canCreateDate(
+            BookType.fromCode(book.bookType), book.yearlyYear, accountDate)) {
+      return OperateResult.failWithMessage(
+          message: '年度账本只能记录 ${book.yearlyYear} 年内的账目');
+    }
     final id = await ItemCULog.create(who, bookId,
             amount: amount,
             description: description,
@@ -413,6 +421,17 @@ class LogDataDriver implements BookDataDriver {
       String? projectCode,
       bool? excludeFromStats,
       List<AttachmentVO>? attachments}) async {
+    if (accountDate != null) {
+      final oldItem = await DaoManager.itemDao.findById(itemId);
+      final book = await DaoManager.bookDao.findById(bookId);
+      if (oldItem != null &&
+          book != null &&
+          !BookDateGuard.canUpdateDate(BookType.fromCode(book.bookType),
+              book.yearlyYear, accountDate, oldItem.accountDate)) {
+        return OperateResult.failWithMessage(
+            message: '年度账本只能记录 ${book.yearlyYear} 年内的账目');
+      }
+    }
     await ItemCULog.update(who, bookId, itemId,
             amount: amount,
             description: description,
