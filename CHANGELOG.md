@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.5.6] - 2026-12-30
+
+### Bug Fixes
+
+- Fixed refund amounts being double-counted in the balance of "All time", "Last day", and daily statistics
+- Fixed yearly book real-time cash balance not matching the statistics balance; debt/transfer entries are no longer included in the real-time balance
+- Fixed the wrong sign of the entry generated when creating a "lend" debt (lend amounts should be negative), with automatic repair of existing wrong historical data
+- Fixed cross-year debts not being able to record repayments/collections in yearly books (debt-related entries are no longer restricted by the book's year)
+- Fixed related entries remaining after deleting a debt, with automatic cleanup of historical orphaned entries
+- Fixed editing a debt's amount/date/fund not updating the corresponding entry
+- Fixed abnormal sign display for negative transfer amounts in timeline entry cards
+
 ## [1.5.5] - 2026-12-30
 
 ### Features
