@@ -412,6 +412,7 @@ class MonthlyReportService {
     final endStr = DateFormat('yyyy-MM-dd HH:mm:ss').format(end);
     final query = _db.selectOnly(_db.accountItemTable)
       ..where(_db.accountItemTable.accountBookId.equals(bookId) &
+          _db.accountItemTable.excludeFromStats.equals(false) &
           _db.accountItemTable.type.equals(type) &
           _db.accountItemTable.accountDate.isBetweenValues(startStr, endStr))
       ..addColumns([_db.accountItemTable.amount.sum()]);
@@ -426,6 +427,7 @@ class MonthlyReportService {
     final items = await (_db.select(_db.accountItemTable)
           ..where((t) =>
               t.accountBookId.equals(bookId) &
+              t.excludeFromStats.equals(false) &
               t.type.equals(type) &
               t.accountDate.isBetweenValues(startStr, endStr)))
         .get();
@@ -451,6 +453,7 @@ class MonthlyReportService {
 
     final query = _db.selectOnly(_db.accountItemTable)
       ..where(_db.accountItemTable.accountBookId.equals(bookId) &
+          _db.accountItemTable.excludeFromStats.equals(false) &
           _db.accountItemTable.type.equals(type) &
           _db.accountItemTable.accountDate.isBetweenValues(startStr, endStr))
       ..addColumns([
@@ -501,6 +504,7 @@ class MonthlyReportService {
     final items = await (_db.select(_db.accountItemTable)
           ..where((t) =>
               t.accountBookId.equals(bookId) &
+              t.excludeFromStats.equals(false) &
               t.type.equals(type) &
               t.accountDate.isBetweenValues(startStr, endStr)))
         .get();
@@ -523,6 +527,7 @@ class MonthlyReportService {
     final items = await (_db.select(_db.accountItemTable)
           ..where((t) =>
               t.accountBookId.equals(bookId) &
+              t.excludeFromStats.equals(false) &
               t.type.equals(AccountItemType.expense.code) &
               t.accountDate.isBetweenValues(startStr, endStr))
           ..orderBy([(t) => OrderingTerm.desc(t.amount)]))
