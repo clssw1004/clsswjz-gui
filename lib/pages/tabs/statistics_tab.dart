@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../drivers/driver_factory.dart';
+import '../../enums/book_type.dart';
 import '../../manager/app_config_manager.dart';
 import '../../manager/l10n_manager.dart';
 import '../../services/monthly_report_service.dart';
@@ -16,6 +17,7 @@ import '../../theme/theme_spacing.dart';
 import '../../widgets/activity/activity_statistic_card.dart';
 import '../../widgets/book/book_statistic_card.dart';
 import '../../widgets/common/common_app_bar.dart';
+import '../../widgets/common/common_card_container.dart';
 import '../../widgets/common/common_empty_view.dart';
 import '../../widgets/common/common_loading_view.dart';
 import '../../widgets/item_widgets/project_monthly_statistic_chart.dart';
@@ -138,6 +140,7 @@ class _StatisticsTabState extends State<StatisticsTab> {
     statisticsProvider.loadStatistics(bookId, start: start, end: end);
     statisticsProvider.loadBookStatisticInfo(bookId, start: start, end: end);
     statisticsProvider.loadProjectMonthlyStatistics(bookId, start: start, end: end);
+    statisticsProvider.loadYearlyCashBalance(bookId);
     _loadActivityStatistics(start, end);
     _saveSelectedRange();
   }
@@ -274,6 +277,37 @@ class _StatisticsTabState extends State<StatisticsTab> {
             title: _selectedRange == 'month'
                 ? L10nManager.l10n.currentMonth
                 : L10nManager.l10n.total,
+          ),
+
+        // 年度账本：实时现金净值
+        if (booksProvider.selectedBook?.bookType == BookType.yearly)
+          Padding(
+            padding: EdgeInsets.only(bottom: spacing.formGroupSpacing),
+            child: CommonCardContainer(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  Icon(Icons.account_balance_wallet_outlined,
+                      size: 20, color: Theme.of(context).colorScheme.primary),
+                  const SizedBox(width: 8),
+                  Text(
+                    L10nManager.l10n.currentCashBalance,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color:
+                            Theme.of(context).colorScheme.onSurfaceVariant),
+                  ),
+                  const Spacer(),
+                  Text(
+                    statisticsProvider.yearlyCashBalance == null
+                        ? '--'
+                        : '${booksProvider.selectedBook!.currencySymbol.symbol}${statisticsProvider.yearlyCashBalance!.toStringAsFixed(2)}',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: Theme.of(context).colorScheme.primary),
+                  ),
+                ],
+              ),
+            ),
           ),
 
         // 按项目统计卡片 - 根据配置决定是否显示
