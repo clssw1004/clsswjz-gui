@@ -868,8 +868,13 @@ class LogDataDriver implements BookDataDriver {
         debtDate: debtDate,
         expectedClearDate: expectedClearDate,
       ).execute();
+      // 金额符号：借出为负数（资金流出），借入为正数（资金流入），
+      // 与还款/收款账目符号相反，结清后互相冲抵为 0
+      final itemAmount = debtType == DebtType.lend
+          ? -amount.abs()
+          : amount.abs();
       await ItemCULog.create(userId, bookId,
-              amount: amount,
+              amount: itemAmount,
               type: AccountItemType.transfer,
               accountDate: '$debtDate 00:00:00',
               fundId: fundId,

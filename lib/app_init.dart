@@ -6,6 +6,7 @@ import 'manager/database_manager.dart';
 import 'manager/service_manager.dart';
 import 'manager/sync_manager.dart';
 import 'manager/user_config_manager.dart';
+import 'services/debt_data_repair_service.dart';
 import 'utils/http_client.dart';
 import 'package:flutter/foundation.dart';
 
@@ -35,6 +36,9 @@ Future<void> initApp({
     await ServiceManager.init(syncInit: needSync);
     // 重置后台同步状态，避免重启/热重载后旧状态残留
     ServiceManager.resetBackgroundSyncState();
+    // 修复历史「借出」债务账目符号错误（幂等，并生成同步日志）
+    await DebtDataRepairService.repairLendDebtTransferSigns(
+        AppConfigManager.instance.userId);
     debugPrint('[initApp] service init done');
     debugPrint('[initApp] refreshing user config...');
     await UserConfigManager.refresh(AppConfigManager.instance.userId);
