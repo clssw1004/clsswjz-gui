@@ -3070,5 +3070,45 @@
     "reportListTitle": "Reports",
     "@reportListTitle": {
         "description": "Report list page title"
+    },
+    "bookType": "Book Type",
+    "@bookType": {
+        "description": "Book type label"
+    },
+    "normalBook": "Normal Book",
+    "@normalBook": {
+        "description": "Normal book type option"
+    },
+    "yearlyBook": "Yearly Book",
+    "@yearlyBook": {
+        "description": "Yearly book type option"
+    },
+    "bookYear": "Year",
+    "@bookYear": {
+        "description": "Year field label for yearly book"
+    },
+    "bookTypeLockedHint": "This setting cannot be changed after saving",
+    "@bookTypeLockedHint": {
+        "description": "Hint shown when setting legacy book type"
+    },
+    "openingCashBalance": "Opening Cash Balance",
+    "@openingCashBalance": {
+        "description": "Opening cash balance label"
+    },
+    "closingCashBalance": "Closing Cash Balance",
+    "@closingCashBalance": {
+        "description": "Closing cash balance label"
+    },
+    "currentCashBalance": "Current Cash Balance",
+    "@currentCashBalance": {
+        "description": "Current cash balance label"
+    },
+    "excludeFromStats": "Exclude from Income & Expense",
+    "@excludeFromStats": {
+        "description": "Exclude item from statistics label"
+    },
+    "dateOutsideBookYear": "This yearly book only accepts entries within its year",
+    "@dateOutsideBookYear": {
+        "description": "Error when item date is outside yearly book range"
     }
 }
