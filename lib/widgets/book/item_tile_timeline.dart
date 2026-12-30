@@ -149,7 +149,7 @@ class ItemTileTimeline extends StatelessWidget {
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerRight,
             child: Text(
-              '${isExpense ? '' : '+'}${item.amount.toStringAsFixed(2)}',
+              '${item.amount > 0 ? '+' : ''}${item.amount.toStringAsFixed(2)}',
               style: theme.textTheme.titleSmall?.copyWith(
                 color: amountColor,
                 fontWeight: FontWeight.bold,

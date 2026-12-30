@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart' hide Column;
 import '../database/database.dart';
+import '../enums/account_type.dart';
 import '../enums/book_type.dart';
 import '../manager/dao_manager.dart';
 import '../manager/database_manager.dart';
@@ -53,7 +54,8 @@ class AccountBookService extends BaseService {
     return null;
   }
 
-  /// 年度账本实时现金净值 = 起始现金净值 + Σ(未标记「不计入收支」的账目金额)
+  /// 年度账本实时现金净值 = 起始现金净值 + Σ(未标记「不计入收支」的收入/支出账目金额)
+  /// 转账/债务（TRANSFER）类账目不计入（与统计结余口径一致；债务可跨年，不参与年度收支净值）
   Future<double> getCurrentCashBalance(String bookId) async {
     final db = DatabaseManager.db;
     final book = await DaoManager.bookDao.findById(bookId);
@@ -62,7 +64,11 @@ class AccountBookService extends BaseService {
     final query = db.selectOnly(db.accountItemTable)
       ..addColumns([db.accountItemTable.amount.sum()])
       ..where(db.accountItemTable.accountBookId.equals(bookId) &
-          db.accountItemTable.excludeFromStats.equals(false));
+          db.accountItemTable.excludeFromStats.equals(false) &
+          db.accountItemTable.type.isIn([
+            AccountItemType.income.code,
+            AccountItemType.expense.code,
+          ]));
     final row = await query.getSingle();
     final sum = row.read(db.accountItemTable.amount.sum()) ?? 0.0;
     return opening + sum;

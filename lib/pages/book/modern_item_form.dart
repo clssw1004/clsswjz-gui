@@ -158,11 +158,17 @@ class _ModernItemFormState extends State<ModernItemForm> {
   /// 选择日期
   Future<void> _selectDate() async {
     final book = widget.provider.bookMeta;
-    final first =
-        BookDateGuard.firstDate(book.bookType, book.yearlyYear) ??
-            DateTime(2000);
-    final last = BookDateGuard.lastDate(book.bookType, book.yearlyYear) ??
-        DateTime(2100);
+    // 转账/债务类账目可跨年，不受账本年度限制
+    final isTransfer =
+        widget.provider.item.type == AccountItemType.transfer.code;
+    final first = isTransfer
+        ? DateTime(2000)
+        : (BookDateGuard.firstDate(book.bookType, book.yearlyYear) ??
+            DateTime(2000));
+    final last = isTransfer
+        ? DateTime(2100)
+        : (BookDateGuard.lastDate(book.bookType, book.yearlyYear) ??
+            DateTime(2100));
     final initial = DateFormat('yyyy-MM-dd').parse(_selectedDate);
     final clampedInitial = initial.isBefore(first)
         ? first

@@ -117,30 +117,6 @@ class StatisticService {
     final incomeResult = await incomeQuery.getSingle();
     final income = incomeResult.read(db.accountItemTable.amount.sum()) ?? 0.0;
 
-    // 查询最近一天的退款（source='item' 且 sourceId 指向本账本中 type == expense 的账目）
-    final refundQuery = db.selectOnly(db.accountItemTable)
-      ..where(db.accountItemTable.accountBookId.equals(accountBookId) &
-          db.accountItemTable.excludeFromStats.equals(false) &
-          db.accountItemTable.source.equals(BusinessType.item.code) &
-          db.accountItemTable.sourceId.isInQuery(
-              db.selectOnly(db.accountItemTable)
-                ..addColumns([db.accountItemTable.id])
-                ..where(db.accountItemTable.accountBookId.equals(accountBookId))
-                ..where(db.accountItemTable.type
-                    .equals(AccountItemType.expense.code))) &
-          db.accountItemTable.accountDate.isBetweenValues(
-            start != null
-                ? DateFormat('yyyy-MM-dd HH:mm:ss').format(start)
-                : lastDayStart,
-            end != null
-                ? DateFormat('yyyy-MM-dd HH:mm:ss').format(end)
-                : lastDayEnd,
-          ))
-      ..addColumns([db.accountItemTable.amount.sum()]);
-
-    final refundResult = await refundQuery.getSingle();
-    final refund = refundResult.read(db.accountItemTable.amount.sum()) ?? 0.0;
-
     // 查询最近一天的支出
     final expenseQuery = db.selectOnly(db.accountItemTable)
       ..where(db.accountItemTable.accountBookId.equals(accountBookId) &
@@ -159,8 +135,8 @@ class StatisticService {
     final expenseResult = await expenseQuery.getSingle();
     final expense = expenseResult.read(db.accountItemTable.amount.sum()) ?? 0.0;
 
-    // 计算结余：收入 - 支出 + 退款
-    final balance = income + expense + refund;
+    // 退款账目本身是收入类型，已计入收入，结余不再重复加退款
+    final balance = income + expense;
 
     return OperateResult.success(BookStatisticVO(
       income: income,
@@ -246,13 +222,13 @@ class StatisticService {
     final expenseResult = await expenseQuery.getSingle();
     final expense = expenseResult.read(db.accountItemTable.amount.sum()) ?? 0.0;
 
-    // 计算结余：收入 - 支出 + 退款
-    final balance = income + expense + refund;
+    // 退款账目本身是收入类型，已计入收入，结余不再重复加退款
+    final balance = income + expense;
 
     return OperateResult.success(BookStatisticVO(
       income: income,
       expense: expense + refund,
-      balance: balance - refund,
+      balance: balance,
       date: DateFormat('yyyy-MM').format(now),
     ));
   }
@@ -263,10 +239,6 @@ class StatisticService {
       {DateTime? start,
       DateTime? end}) async {
     final db = DatabaseManager.db;
-    final refundSubQuery = db.selectOnly(db.accountItemTable)
-      ..addColumns([db.accountItemTable.id])
-      ..where(db.accountItemTable.accountBookId.equals(accountBookId))
-      ..where(db.accountItemTable.type.equals(AccountItemType.expense.code));
 
     // 使用SQL聚合函数直接计算收入总额
     final incomeQuery = db.selectOnly(db.accountItemTable)
@@ -284,23 +256,6 @@ class StatisticService {
     final incomeResult = await incomeQuery.getSingle();
     final income = incomeResult.read(db.accountItemTable.amount.sum()) ?? 0.0;
 
-    // 所有时间段的退款
-    final refundQuery = db.selectOnly(db.accountItemTable)
-      ..where(db.accountItemTable.accountBookId.equals(accountBookId) &
-          db.accountItemTable.excludeFromStats.equals(false) &
-          db.accountItemTable.source.equals(BusinessType.item.code) &
-          db.accountItemTable.sourceId.isInQuery(refundSubQuery) &
-          (start != null && end != null
-              ? db.accountItemTable.accountDate.isBetweenValues(
-                  DateFormat('yyyy-MM-dd HH:mm:ss').format(start),
-                  DateFormat('yyyy-MM-dd HH:mm:ss').format(end),
-                )
-              : const Constant(true)))
-      ..addColumns([db.accountItemTable.amount.sum()]);
-
-    final refundResult = await refundQuery.getSingle();
-    final refund = refundResult.read(db.accountItemTable.amount.sum()) ?? 0.0;
-
     // 使用SQL聚合函数直接计算支出总额
     final expenseQuery = db.selectOnly(db.accountItemTable)
       ..where(db.accountItemTable.accountBookId.equals(accountBookId) &
@@ -317,8 +272,8 @@ class StatisticService {
     final expenseResult = await expenseQuery.getSingle();
     final expense = expenseResult.read(db.accountItemTable.amount.sum()) ?? 0.0;
 
-    // 计算结余：收入 + 支出 + 退款
-    final balance = income + expense + refund;
+    // 退款账目本身是收入类型，已计入收入，结余不再重复加退款
+    final balance = income + expense;
 
     return OperateResult.success(BookStatisticVO(
       income: income,
@@ -442,11 +397,6 @@ class StatisticService {
   Future<OperateResult<List<DailyStatisticVO>>> getCurrentMonthDailyStatistic(
       String accountBookId) async {
     final db = DatabaseManager.db;
-    final refundSubQuery = db.selectOnly(db.accountItemTable)
-      ..addColumns([db.accountItemTable.id])
-      ..where(db.accountItemTable.accountBookId.equals(accountBookId))
-      ..where(db.accountItemTable.type.equals(AccountItemType.expense.code));
-
     // 获取当前月份的起始日期和结束日期
     final now = DateTime.now();
     final firstDayOfMonth = DateTime(now.year, now.month, 1);
@@ -503,21 +453,8 @@ class StatisticService {
       final expense =
           expenseResult?.read(db.accountItemTable.amount.sum()) ?? 0.0;
 
-      // 本日退款
-      final refundQuery = db.selectOnly(db.accountItemTable)
-        ..where(db.accountItemTable.accountBookId.equals(accountBookId) &
-            db.accountItemTable.excludeFromStats.equals(false) &
-            db.accountItemTable.source.equals(BusinessType.item.code) &
-            db.accountItemTable.sourceId.isInQuery(refundSubQuery) &
-            db.accountItemTable.accountDate.isBetweenValues(dateStart, dateEnd))
-        ..addColumns([db.accountItemTable.amount.sum()]);
-
-      final refundResult = await refundQuery.getSingleOrNull();
-      final refund =
-          refundResult?.read(db.accountItemTable.amount.sum()) ?? 0.0;
-
-      // 计算结余：收入 - 支出 + 退款
-      final balance = income + expense + refund;
+      // 退款账目本身是收入类型，已计入收入，结余不再重复加退款
+      final balance = income + expense;
 
       dailyStats.add(DailyStatisticVO(
         date: dateStr,
