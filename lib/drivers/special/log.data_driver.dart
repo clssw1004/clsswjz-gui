@@ -334,6 +334,7 @@ class LogDataDriver implements BookDataDriver {
       List<File>? files}) async {
     final book = await DaoManager.bookDao.findById(bookId);
     if (book != null &&
+        type != AccountItemType.transfer &&
         !BookDateGuard.canCreateDate(
             BookType.fromCode(book.bookType), book.yearlyYear, accountDate)) {
       return OperateResult.failWithMessage(
@@ -424,8 +425,10 @@ class LogDataDriver implements BookDataDriver {
     if (accountDate != null) {
       final oldItem = await DaoManager.itemDao.findById(itemId);
       final book = await DaoManager.bookDao.findById(bookId);
+      // 转账/债务类账目可跨年，不受年度账本日期限制
       if (oldItem != null &&
           book != null &&
+          oldItem.type != AccountItemType.transfer.code &&
           !BookDateGuard.canUpdateDate(BookType.fromCode(book.bookType),
               book.yearlyYear, accountDate, oldItem.accountDate)) {
         return OperateResult.failWithMessage(
@@ -891,6 +894,13 @@ class LogDataDriver implements BookDataDriver {
   @override
   Future<OperateResult<void>> deleteDebt(
       String userId, String bookId, String debtId) async {
+    // 级联删除该债务关联的转账账目（借入/借出、还款/收款），避免账目列表中残留孤立记录
+    final relatedItems = await DaoManager.itemDao
+        .findBySource(BusinessType.debt.code, [debtId]);
+    for (final item in relatedItems) {
+      await DeleteLog.buildBookSub(userId, bookId, BusinessType.item, item.id)
+          .execute();
+    }
     await DeleteLog.buildBookSub(userId, bookId, BusinessType.debt, debtId)
         .execute();
     return OperateResult.success(null);
@@ -915,6 +925,28 @@ class LogDataDriver implements BookDataDriver {
             clearDate: clearDate,
             clearState: clearState)
         .execute();
+    // 同步债务原始转账账目（金额/日期/账户），保持债务与账目数据一致
+    if (amount != null || debtDate != null || fundId != null) {
+      final existing = await DaoManager.debtDao.findById(debtId);
+      if (existing != null) {
+        final relatedItems = await DaoManager.itemDao
+            .findBySource(BusinessType.debt.code, [debtId]);
+        final debtType = DebtType.fromCode(existing.debtType);
+        for (final item in relatedItems
+            .where((e) => e.categoryCode == existing.debtType)) {
+          await ItemCULog.update(
+            userId,
+            existing.accountBookId,
+            item.id,
+            amount: amount != null
+                ? (debtType == DebtType.lend ? -amount.abs() : amount.abs())
+                : null,
+            accountDate: debtDate != null ? '$debtDate 00:00:00' : null,
+            fundId: fundId,
+          ).execute();
+        }
+      }
+    }
     return OperateResult.success(null);
   }
 

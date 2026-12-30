@@ -18,7 +18,6 @@ import '../../widgets/common/common_text_form_field.dart';
 import '../../widgets/common/common_select_form_field.dart';
 import '../../widgets/book/amount_input.dart';
 import '../../theme/theme_spacing.dart';
-import '../../utils/book_date_guard.dart';
 import '../../widgets/common/common_badge.dart';
 
 class DebtPaymentPage extends StatefulWidget {
@@ -53,11 +52,9 @@ class _DebtPaymentPageState extends State<DebtPaymentPage> {
   @override
   void initState() {
     super.initState();
-    // 初始化日期和时间为当前时间（年度账本下收敛到年度内）
+    // 初始化日期和时间为当前时间（债务可跨年，不按账本年度限制日期）
     final now = DateTime.now();
-    final clamped =
-        BookDateGuard.clampDate(widget.book.bookType, widget.book.yearlyYear, now);
-    _selectedDate = DateFormat('yyyy-MM-dd').format(clamped);
+    _selectedDate = DateFormat('yyyy-MM-dd').format(now);
     _selectedTime = DateFormat('HH:mm').format(now);
     _fundId = widget.debt.fundId;
   }
@@ -69,23 +66,13 @@ class _DebtPaymentPageState extends State<DebtPaymentPage> {
     super.dispose();
   }
 
-  /// 选择日期
+  /// 选择日期（债务可跨年，不限制年度范围）
   Future<void> _selectDate() async {
-    final first =
-        BookDateGuard.firstDate(widget.book.bookType, widget.book.yearlyYear) ??
-            DateTime(2000);
-    final last =
-        BookDateGuard.lastDate(widget.book.bookType, widget.book.yearlyYear) ??
-            DateTime(2100);
-    final initial = DateFormat('yyyy-MM-dd').parse(_selectedDate);
-    final clampedInitial = initial.isBefore(first)
-        ? first
-        : (initial.isAfter(last) ? last : initial);
     final DateTime? picked = await showDatePicker(
       context: context,
-      initialDate: clampedInitial,
-      firstDate: first,
-      lastDate: last,
+      initialDate: DateFormat('yyyy-MM-dd').parse(_selectedDate),
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(

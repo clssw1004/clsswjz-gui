@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart' hide Column;
 import '../drivers/special/log/builder/book_item.builder.dart';
+import '../drivers/special/log/builder/builder.dart';
 import '../enums/account_type.dart';
 import '../enums/business_type.dart';
 import '../enums/debt_type.dart';
@@ -36,6 +37,35 @@ class DebtDataRepairService {
         fixed++;
       }
       return fixed;
+    } catch (_) {
+      // 修复失败不影响启动
+      return 0;
+    }
+  }
+
+  /// 清理历史版本删除债务时未级联删除的孤立转账账目：
+  /// 找出 `source=debt` 但对应债务记录已不存在的账目，逐条删除并生成同步日志。
+  /// 幂等：删除后再次执行不会重复处理。
+  static Future<int> deleteOrphanDebtTransferItems(String userId) async {
+    try {
+      final db = DatabaseManager.db;
+      final debtItems = await (db.select(db.accountItemTable)
+            ..where((t) => t.source.equals(BusinessType.debt.code)))
+          .get();
+      if (debtItems.isEmpty) return 0;
+      final debtIds = (await db.select(db.accountDebtTable).get())
+          .map((e) => e.id)
+          .toSet();
+      var deleted = 0;
+      for (final item in debtItems) {
+        final sourceId = item.sourceId;
+        if (sourceId != null && debtIds.contains(sourceId)) continue;
+        await DeleteLog.buildBookSub(
+                userId, item.accountBookId, BusinessType.item, item.id)
+            .execute();
+        deleted++;
+      }
+      return deleted;
     } catch (_) {
       // 修复失败不影响启动
       return 0;

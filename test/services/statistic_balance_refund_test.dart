@@ -106,13 +106,12 @@ void main() {
     expect(today.balance, 30);
   });
 
-  test('实时现金净值 = 起始 + 统计结余 + 转账类账目合计（排除不计入收支）', () async {
+  test('实时现金净值 = 起始 + 统计结余（不计入转账/债务与被排除账目）', () async {
     final cash = await accountBookService.getCurrentCashBalance(bookId);
     final allTime = (await statisticService.getAllTimeStatistic(bookId)).data!;
 
-    // 1000 + (200 - 80 + 1000 + 30) = 2150；排除账目 500 不计
-    expect(cash, 2150);
-    // 差额恰为转账类账目合计 1000
-    expect(cash - (1000 + allTime.balance), 1000);
+    // 1000 + (200 - 80 + 30) = 1150；转账 +1000 与排除账目 500 均不计入
+    expect(cash, 1150);
+    expect(cash, 1000 + allTime.balance);
   });
 }

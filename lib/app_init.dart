@@ -39,6 +39,9 @@ Future<void> initApp({
     // 修复历史「借出」债务账目符号错误（幂等，并生成同步日志）
     await DebtDataRepairService.repairLendDebtTransferSigns(
         AppConfigManager.instance.userId);
+    // 清理历史删除债务后残留的孤立转账账目
+    await DebtDataRepairService.deleteOrphanDebtTransferItems(
+        AppConfigManager.instance.userId);
     debugPrint('[initApp] service init done');
     debugPrint('[initApp] refreshing user config...');
     await UserConfigManager.refresh(AppConfigManager.instance.userId);
